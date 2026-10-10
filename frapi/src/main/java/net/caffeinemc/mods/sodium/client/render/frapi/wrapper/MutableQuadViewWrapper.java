@@ -6,20 +6,14 @@ import net.caffeinemc.mods.sodium.client.render.model.SodiumQuadAtlas;
 import net.caffeinemc.mods.sodium.client.render.model.SodiumShadeMode;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.*;
 import net.fabricmc.fabric.api.util.TriState;
-import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
-import net.minecraft.client.renderer.item.ItemStackRenderState;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.core.Direction;
+import net.minecraft.client.render.block.BlockLayer;
+import net.minecraft.client.render.model.block.BakedQuad;
+import net.minecraft.util.math.Direction;
 import org.jspecify.annotations.Nullable;
 
 public class MutableQuadViewWrapper extends QuadViewWrapper implements QuadEmitter {
     protected static final QuadTransform NO_TRANSFORM = q -> true;
-    private static final net.minecraft.util.TriState[] TO_SODIUM = new net.minecraft.util.TriState[] {
-            net.minecraft.util.TriState.FALSE,
-            net.minecraft.util.TriState.DEFAULT,
-            net.minecraft.util.TriState.TRUE
-    };
+    private static final net.caffeinemc.mods.sodium.client.util.TriState[] TO_SODIUM = net.caffeinemc.mods.sodium.client.util.TriState.values();
     private MutableQuadViewImpl mutableQuad;
 
     protected QuadTransform activeTransform = NO_TRANSFORM;
@@ -90,26 +84,8 @@ public class MutableQuadViewWrapper extends QuadViewWrapper implements QuadEmitt
     }
 
     @Override
-    public QuadEmitter chunkLayer(@Nullable ChunkSectionLayer renderLayer) {
+    public QuadEmitter chunkLayer(@Nullable BlockLayer renderLayer) {
         this.mutableQuad.setRenderType(renderLayer);
-        return this;
-    }
-
-    @Override
-    public QuadEmitter itemRenderType(RenderType renderType) {
-        this.mutableQuad.setItemRenderType(renderType);
-        return this;
-    }
-
-    @Override
-    public QuadEmitter itemGlintRenderType(RenderType renderType) {
-        this.mutableQuad.setItemGlintRenderType(renderType);
-        return this;
-    }
-
-    @Override
-    public QuadEmitter itemGlintSpecialRenderType(RenderType renderType) {
-        this.mutableQuad.setItemGlintSpecialRenderType(renderType);
         return this;
     }
 
@@ -128,12 +104,6 @@ public class MutableQuadViewWrapper extends QuadViewWrapper implements QuadEmitt
     @Override
     public QuadEmitter ambientOcclusion(TriState ao) {
         this.mutableQuad.setAmbientOcclusion(TO_SODIUM[ao.ordinal()]);
-        return this;
-    }
-
-    @Override
-    public QuadEmitter foilType(ItemStackRenderState.@Nullable FoilType glint) {
-        this.mutableQuad.setGlint(glint);
         return this;
     }
 

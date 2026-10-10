@@ -1,6 +1,6 @@
 package net.caffeinemc.mods.sodium.client.render.chunk.tree;
 
-import net.minecraft.world.level.Level;
+import net.minecraft.world.World;
 
 public abstract class BaseBiForest<T extends Tree> extends BaseForest<T> {
     private static final int SECONDARY_TREE_OFFSET_XZ = 4;
@@ -49,7 +49,7 @@ public abstract class BaseBiForest<T extends Tree> extends BaseForest<T> {
         return Tree.OUT_OF_BOUNDS;
     }
 
-    public static boolean checkApplicable(float buildDistance, Level level) {
+    public static boolean checkApplicable(float buildDistance, World level) {
         int buildDistanceInt = (int) Math.ceil(buildDistance);
         if (buildDistanceInt > MAX_BUILD_DISTANCE) {
             return false;

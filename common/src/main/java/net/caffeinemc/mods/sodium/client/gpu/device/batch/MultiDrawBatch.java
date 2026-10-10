@@ -11,8 +11,6 @@ public abstract class MultiDrawBatch {
     public static MultiDrawBatch newBatch(int capacity) {
         return switch (DrawBackend.BACKEND) {
             case OPENGL -> new GLDrawBatch(capacity);
-            case VK_MULTIDRAW -> new VKMultiDrawBatch(capacity);
-            case VK_INDIRECT -> new VKIndirectDrawBatch(capacity);
         };
     }
 

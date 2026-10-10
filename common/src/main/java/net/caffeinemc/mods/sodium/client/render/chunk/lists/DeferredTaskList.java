@@ -3,7 +3,7 @@ package net.caffeinemc.mods.sodium.client.render.chunk.lists;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongCollection;
 import it.unimi.dsi.fastutil.longs.LongHeapPriorityQueue;
-import net.minecraft.core.SectionPos;
+import net.caffeinemc.mods.sodium.client.util.SectionPos;
 
 public class DeferredTaskList extends LongHeapPriorityQueue {
     private final int baseOffsetX;

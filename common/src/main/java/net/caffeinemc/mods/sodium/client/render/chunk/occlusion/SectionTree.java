@@ -6,8 +6,8 @@ import net.caffeinemc.mods.sodium.client.render.chunk.lists.VisibleChunkCollecto
 import net.caffeinemc.mods.sodium.client.render.chunk.tree.TraversableForest;
 import net.caffeinemc.mods.sodium.client.render.chunk.tree.TraversableTree;
 import net.caffeinemc.mods.sodium.client.render.viewport.Viewport;
-import net.minecraft.core.SectionPos;
-import net.minecraft.world.level.Level;
+import net.caffeinemc.mods.sodium.client.util.SectionPos;
+import net.minecraft.world.World;
 
 public class SectionTree extends AbstractSectionVisitor {
     public final TraversableForest<TraversableTree> tree;
@@ -17,7 +17,7 @@ public class SectionTree extends AbstractSectionVisitor {
     public final float buildDistance;
     protected final int frame;
 
-    public SectionTree(Viewport viewport, float buildDistance, int frame, CullType cullType, Level level) {
+    public SectionTree(Viewport viewport, float buildDistance, int frame, CullType cullType, World level) {
         super(viewport, buildDistance, cullType.isFrustumTested);
 
         this.bfsWidth = cullType.bfsWidth;

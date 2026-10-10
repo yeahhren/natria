@@ -5,8 +5,8 @@ import net.caffeinemc.mods.sodium.client.config.search.SearchIndex;
 import net.caffeinemc.mods.sodium.client.config.search.TextSource;
 import net.caffeinemc.mods.sodium.client.config.value.DependentValue;
 import net.caffeinemc.mods.sodium.client.gui.options.control.Control;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.text.Text;
+import net.minecraft.resource.Identifier;
 
 import java.util.Collection;
 import java.util.Set;
@@ -16,7 +16,7 @@ public abstract class Option {
     final Identifier id;
     final Collection<Identifier> dependencies;
 
-    final Component name;
+    final Text name;
     final DependentValue<Boolean> enabled;
 
     Config state;
@@ -25,7 +25,7 @@ public abstract class Option {
     Option(
             Identifier id,
             Collection<Identifier> dependencies,
-            Component name,
+            Text name,
             DependentValue<Boolean> enabled) {
         if (dependencies.contains(id)) {
             throw new IllegalArgumentException("Option cannot depend on itself");
@@ -83,7 +83,7 @@ public abstract class Option {
         return false;
     }
 
-    public Component getName() {
+    public Text getName() {
         return this.name;
     }
 
@@ -91,7 +91,7 @@ public abstract class Option {
         return null;
     }
 
-    public abstract Component getTooltip();
+    public abstract Text getTooltip();
 
     public Set<Identifier> getFlags() {
         return Set.of();

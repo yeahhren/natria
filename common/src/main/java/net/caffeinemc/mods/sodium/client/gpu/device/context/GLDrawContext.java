@@ -1,7 +1,7 @@
 package net.caffeinemc.mods.sodium.client.gpu.device.context;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.commands.RenderPass;
+import net.caffeinemc.mods.sodium.client.gpu.api.pipeline.RenderPipeline;
+import net.caffeinemc.mods.sodium.client.gpu.api.commands.RenderPass;
 
 public class GLDrawContext extends DrawContext {
     @Override

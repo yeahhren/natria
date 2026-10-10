@@ -1,7 +1,5 @@
 package net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline;
 
-import com.google.common.base.Suppliers;
-import it.unimi.dsi.fastutil.doubles.DoubleList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.caffeinemc.mods.sodium.api.util.ColorARGB;
@@ -18,31 +16,21 @@ import net.caffeinemc.mods.sodium.client.model.quad.ModelQuadViewMutable;
 import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFacing;
 import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFlags;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.buffers.ChunkModelBuilder;
-import net.caffeinemc.mods.sodium.client.render.chunk.terrain.material.Material;
 import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.TranslucentGeometryCollector;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
 import net.caffeinemc.mods.sodium.client.services.PlatformBlockAccess;
 import net.caffeinemc.mods.sodium.client.util.DirectionUtil;
+import net.caffeinemc.mods.sodium.client.util.Mth;
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
-import net.caffeinemc.mods.sodium.mixin.core.world.VoxelShapeAccessor;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.client.renderer.block.FluidModel;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.core.AxisCycle;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
-import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.DiscreteVoxelShape;
-import net.minecraft.world.phys.shapes.Shapes;
-import net.minecraft.world.phys.shapes.VoxelShape;
-
-import java.util.function.Supplier;
+import net.minecraft.block.Block;
+import net.minecraft.block.LiquidBlock;
+import net.minecraft.block.material.Material;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.client.render.texture.TextureAtlasSprite;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.WorldView;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The default fluid renderer implementation generates fluid geometry for each fluid block based on its fluid state, the block state, and other blocks around it.
@@ -64,19 +52,16 @@ public class DefaultFluidRenderer {
     private static final float ALIGNED_EQUALS_EPSILON = 0.011f;
 
     private static final float DISCARD_SAMPLE = -1.0f;
-    private static final float FULL_HEIGHT = 0.8888889f;
 
     private final boolean hiddenFluidCulling;
     private final boolean improvedFluidShaping;
 
-    private final BlockPos.MutableBlockPos scratchPos = new BlockPos.MutableBlockPos();
-    private final BlockPos.MutableBlockPos secondScratchPos = new BlockPos.MutableBlockPos();
+    private final BlockPos.Mutable scratchPos = new BlockPos.Mutable();
+    private final BlockPos.Mutable secondScratchPos = new BlockPos.Mutable();
     private float scratchHeight = 0.0f;
     private int scratchSamples = 0;
     private final IntList stack = new IntArrayList();
     private long visited = 0;
-
-    private final Supplier<ShapeComparisonCache> occlusionCache = Suppliers.memoize(ShapeComparisonCache::new);
 
     private final ModelQuadViewMutable quad = new ModelQuad();
 
@@ -98,8 +83,17 @@ public class DefaultFluidRenderer {
         this.improvedFluidShaping = SodiumClientMod.options().quality.improvedFluidShaping;
     }
 
+    private static boolean isSameFluid(BlockState state, Material fluid) {
+        return state.getBlock().getMaterial() == fluid;
+    }
+
+    private static boolean isSourceOfType(BlockState state, Material fluid) {
+        return state.getBlock() instanceof LiquidBlock && state.getBlock().getMaterial() == fluid && state.get(LiquidBlock.LEVEL) == 0;
+    }
+
     /**
-     * Checks if a fluid face should be considered for rendering based on the neighboring block state and its occlusion shape, but without comparing the occlusion shapes with each other. This only calculates visibility, not exposure.
+     * Checks if a fluid face should be considered for rendering based on the neighboring block state, mirroring
+     * {@code LiquidBlock#shouldRenderFace}.
      *
      * @param view    The block view for this render context
      * @param selfPos The position of the fluid
@@ -107,9 +101,12 @@ public class DefaultFluidRenderer {
      * @param fluid   The fluid state
      * @return True if the fluid side facing {@param facing} is visible, otherwise false
      */
-    private boolean isFullBlockFluidSideVisible(BlockGetter view, BlockPos selfPos, Direction facing, FluidState fluid) {
+    private boolean isFullBlockFluidSideVisible(WorldView view, BlockPos selfPos, Direction facing, BlockState fluid) {
+        BlockPos.Mutable otherPos = this.secondScratchPos;
+        otherPos.set(selfPos.getX() + facing.getOffsetX(), selfPos.getY() + facing.getOffsetY(), selfPos.getZ() + facing.getOffsetZ());
+
         // perform occlusion against the neighboring block
-        BlockState otherState = view.getBlockState(this.secondScratchPos.setWithOffset(selfPos, facing));
+        BlockState otherState = view.getBlockState(otherPos);
 
         // check for special fluid occlusion behavior
         if (PlatformBlockAccess.getInstance().shouldOccludeFluid(facing.getOpposite(), otherState, fluid)) {
@@ -118,7 +115,7 @@ public class DefaultFluidRenderer {
 
         // don't render anything if the other block is the same fluid
         // NOTE: this check is already included in the default implementation of the above shouldOccludeFluid
-        if (otherState.getFluidState().getType().isSame(fluid.getType())) {
+        if (isSameFluid(otherState, fluid.getBlock().getMaterial())) {
             return false;
         }
 
@@ -127,148 +124,22 @@ public class DefaultFluidRenderer {
             return true;
         }
 
-        // only occlude against blocks that can potentially occlude in the first place
-        if (!otherState.canOcclude()) {
-            return true;
-        }
-
-        var otherShape = otherState.getFaceOcclusionShape(DirectionUtil.getOpposite(facing));
-
-        // If the other block has an empty cull shape, then it cannot hide any geometry
-        if (ShapeComparisonCache.isEmptyShape(otherShape)) {
-            return true;
-        }
-
-        // If both blocks use a full-cube cull shape, then they will always hide the faces between each other.
-        // No voxel shape comparison is done after this point because it's redundant with the later more accurate check.
-        return !ShapeComparisonCache.isFullShape(otherShape);
-    }
-
-    /**
-     * Checks if a face of the fluid is self-visible and not occluded by the block it's contained in. This method assumes the fluid face is a full block's face and aligned to the outside face of the block.
-     *
-     * @param selfBlockState The state of the block in the level
-     * @param facing         The facing direction of the side to check
-     * @return True if the fluid side facing {@param facing} is self-visible, otherwise false
-     */
-    private boolean isFullBlockFluidSelfVisible(BlockState selfBlockState, Direction facing) {
-        // only perform self-occlusion if the own block state can't occlude
-        if (selfBlockState.canOcclude()) {
-            var selfShape = selfBlockState.getFaceOcclusionShape(facing);
-
-            // only a non-empty self-shape can occlude anything
-            if (!ShapeComparisonCache.isEmptyShape(selfShape)) {
-                // a full block self-shape occludes everything
-                if (ShapeComparisonCache.isFullShape(selfShape)) {
-                    return false;
-                }
-
-                // perform occlusion of the fluid by the block it's contained in
-                return this.occlusionCache.get().lookup(Shapes.block(), selfShape);
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * Checks if a face of the fluid is self-visible and not occluded by the block it's contained in. This method assumes the fluid is defined by a full-block shape with an offset range. The face is only hidden if the block's occlusion shape completely covers the fluid in every layer it may occupy.
-     *
-     * @param selfBlockState The state of the block in the level
-     * @param facing The facing direction of the side to check
-     * @param minThickness The smallest distance of the face from the opposite face of the block
-     * @param maxThickness The largest distance of the face from the opposite face of the block
-     * @return True if the fluid side facing {@param facing} is self-visible, otherwise false
-     */
-    private boolean isSliceFluidSelfVisible(BlockState selfBlockState, Direction facing, float minThickness, float maxThickness) {
-        if (!selfBlockState.canOcclude()) {
-            return true;
-        }
-
-        // the fluid face is flush with the block's face, so the precomputed face shape applies
-        if (minThickness >= 1.0f) {
-            return this.isFullBlockFluidSelfVisible(selfBlockState, facing);
-        }
-
-        var selfShape = selfBlockState.getOcclusionShape();
-
-        Direction.Axis axis = facing.getAxis();
-        boolean positive = facing.getAxisDirection() == Direction.AxisDirection.POSITIVE;
-        double minOffset = positive ? minThickness : 1.0f - maxThickness;
-        double maxOffset = positive ? maxThickness : 1.0f - minThickness;
-
-        // a face exactly on the block's outer face belongs to the outermost layer
-        var accessor = (VoxelShapeAccessor) selfShape;
-        int firstIndex = accessor.sodium$findIndex(axis, minOffset);
-        int lastIndex = accessor.sodium$findIndex(axis, Math.min(maxOffset, 0.9999999));
-
-        return !isLayerRangeFull(selfShape, accessor.sodium$getShape(), axis, firstIndex, lastIndex);
-    }
-
-    /**
-     * Checks if the shape completely covers the block in every layer from {@code firstLayer} to {@code lastLayer} (inclusive) along the axis. Joining SliceShapes is slower than scanning the shape's voxel grid directly like this.
-     */
-    private static boolean isLayerRangeFull(VoxelShape shape, DiscreteVoxelShape grid, Direction.Axis axis, int firstLayer, int lastLayer) {
-        // layers outside the shape's extent are empty
-        if (firstLayer < 0 || lastLayer >= grid.getSize(axis)) {
-            return false;
-        }
-
-        Direction.Axis axisB = AxisCycle.FORWARD.cycle(axis);
-        Direction.Axis axisC = AxisCycle.BACKWARD.cycle(axis);
-
-        // a shape that doesn't reach the block's edges can't cover it
-        if (isShapeNonBlockSpanning(shape.getCoords(axisB)) || isShapeNonBlockSpanning(shape.getCoords(axisC))) {
-            return false;
-        }
-
-        var transform = AxisCycle.between(Direction.Axis.X, axis);
-        for (int layer = firstLayer; layer <= lastLayer; layer++) {
-            if (!isLayerFull(grid, transform, layer, grid.getSize(axisB), grid.getSize(axisC))) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static boolean isLayerFull(DiscreteVoxelShape grid, AxisCycle transform, int layer, int sizeB, int sizeC) {
-        for (int b = 0; b < sizeB; b++) {
-            for (int c = 0; c < sizeC; c++) {
-                if (!grid.isFull(transform, layer, b, c)) {
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
-
-    private static boolean isShapeNonBlockSpanning(DoubleList coords) {
-        return !(coords.getDouble(0) <= Shapes.EPSILON) || !(coords.getDouble(coords.size() - 1) >= 1.0 - Shapes.EPSILON);
+        return !otherState.getBlock().isSolidRender();
     }
 
     /**
      * Checks if a face of a fluid block with a specific height should be rendered based on the neighboring block state.
      *
      * @param world         The block view for this render context
-     * @param ownBlockState The state of the block in the level
      * @param neighborPos   The position of the neighboring block
      * @param facing        The facing direction of the side to check
      * @param height        The height of the fluid
      * @return True if the fluid side facing {@param facing} is not occluded, otherwise false
      */
-    private boolean isFluidSideExposed(BlockAndTintGetter world, BlockState ownBlockState, BlockPos neighborPos, Direction facing, float height) {
-        BlockState neighborBlockState = world.getBlockState(neighborPos);
-
+    private boolean isFluidSideExposed(WorldView world, BlockPos neighborPos, Direction facing, float height) {
         // zero-height fluids don't render anything anyway
         if (height <= 0.0F) {
             return false;
-        }
-
-        // only perform occlusion against blocks that can potentially occlude
-        if (!neighborBlockState.canOcclude()) {
-            return true;
         }
 
         // if it's an up-fluid and the height is not 1, it can't be occluded
@@ -276,31 +147,12 @@ public class DefaultFluidRenderer {
             return true;
         }
 
-        VoxelShape neighborShape = neighborBlockState.getFaceOcclusionShape(DirectionUtil.getOpposite(facing));
-
-        // empty neighbor occlusion shape can't occlude anything
-        if (ShapeComparisonCache.isEmptyShape(neighborShape)) {
-            return true;
-        }
-
-        // full neighbor occlusion shape occludes everything
-        if (ShapeComparisonCache.isFullShape(neighborShape)) {
-            return false;
-        }
-
-        VoxelShape fluidShape;
-        if (height >= 1.0F) {
-            fluidShape = Shapes.block();
-        } else {
-            fluidShape = Shapes.box(0.0D, 0.0D, 0.0D, 1.0D, height, 1.0D);
-        }
-
-        var ownShape = ownBlockState.getFaceOcclusionShape(facing);
-        return this.occlusionCache.get().lookup(fluidShape, neighborShape, ownShape);
+        return !world.getBlockState(neighborPos).getBlock().isSolidRender();
     }
 
-    private boolean isSideExposedOffset(BlockAndTintGetter world, BlockState ownBlockState, BlockPos originPos, Direction dir, float height) {
-        return this.isFluidSideExposed(world, ownBlockState, this.scratchPos.setWithOffset(originPos, dir), dir, height);
+    private boolean isSideExposedOffset(WorldView world, BlockPos originPos, Direction dir, float height) {
+        this.scratchPos.set(originPos.getX() + dir.getOffsetX(), originPos.getY() + dir.getOffsetY(), originPos.getZ() + dir.getOffsetZ());
+        return this.isFluidSideExposed(world, this.scratchPos, dir, height);
     }
 
     /**
@@ -311,29 +163,28 @@ public class DefaultFluidRenderer {
      * @param blockPos The position of the block
      * @return The fluid height sample
      */
-    private float sampleFluidHeight(BlockAndTintGetter world, Fluid fluid, BlockPos blockPos) {
+    private float sampleFluidHeight(WorldView world, Material fluid, BlockPos blockPos) {
         BlockState blockState = world.getBlockState(blockPos);
-        FluidState fluidState = blockState.getFluidState();
 
-        if (fluid.isSame(fluidState.getType())) {
-            FluidState fluidStateUp = world.getFluidState(this.scratchPos.setWithOffset(blockPos, Direction.UP));
+        if (isSameFluid(blockState, fluid)) {
+            BlockState blockStateUp = world.getBlockState(this.scratchPos.set(blockPos.getX(), blockPos.getY() + 1, blockPos.getZ()));
 
-            if (fluid.isSame(fluidStateUp.getType())) {
+            if (isSameFluid(blockStateUp, fluid)) {
                 return 1.0f;
             } else {
-                return fluidState.getOwnHeight();
+                return 1.0f - LiquidBlock.getHeightLoss(blockState.get(LiquidBlock.LEVEL));
             }
         }
 
-        if (!blockState.isSolid()) {
+        if (!blockState.getBlock().getMaterial().isSolid()) {
             return 0.0f;
         }
 
         return DISCARD_SAMPLE;
     }
 
-    private float sampleFluidHeight(BlockAndTintGetter world, Fluid fluid, BlockPos origin, Direction offset) {
-        return this.sampleFluidHeight(world, fluid, this.scratchPos.setWithOffset(origin, offset));
+    private float sampleFluidHeight(WorldView world, Material fluid, BlockPos origin, Direction offset) {
+        return this.sampleFluidHeight(world, fluid, this.secondScratchPos.set(origin.getX() + offset.getOffsetX(), origin.getY() + offset.getOffsetY(), origin.getZ() + offset.getOffsetZ()));
     }
 
     private void addHeightSample(float sample) {
@@ -346,6 +197,45 @@ public class DefaultFluidRenderer {
         }
 
         // else -> sample == DISCARD_SAMPLE
+    }
+
+    /**
+     * Calculates the height of a corner exactly like vanilla's {@code LiquidRenderer#getLiquidHeight}: the four blocks
+     * sharing the corner are sampled, any of them having the same fluid above results in a full corner, falling and
+     * source fluids are weighted ten-fold, and non-solid blocks count as empty samples.
+     */
+    private float vanillaCornerHeight(WorldView world, BlockPos origin, Material fluid, int cornerX, int cornerZ) {
+        int samples = 0;
+        float loss = 0.0F;
+
+        for (int j = 0; j < 4; j++) {
+            int x = origin.getX() + cornerX - (j & 1);
+            int z = origin.getZ() + cornerZ - ((j >> 1) & 1);
+
+            if (isSameFluid(world.getBlockState(this.scratchPos.set(x, origin.getY() + 1, z)), fluid)) {
+                return 1.0F;
+            }
+
+            BlockState blockState = world.getBlockState(this.scratchPos.set(x, origin.getY(), z));
+            Block block = blockState.getBlock();
+
+            if (block.getMaterial() == fluid) {
+                int level = blockState.get(LiquidBlock.LEVEL);
+
+                if (level >= 8 || level == 0) {
+                    loss += LiquidBlock.getHeightLoss(level) * 10.0F;
+                    samples += 10;
+                }
+
+                loss += LiquidBlock.getHeightLoss(level);
+                samples++;
+            } else if (!block.getMaterial().isSolid()) {
+                loss++;
+                samples++;
+            }
+        }
+
+        return 1.0F - loss / samples;
     }
 
     /**
@@ -363,24 +253,16 @@ public class DefaultFluidRenderer {
      * @param exposedB     Whether the block in direction B is exposed
      * @return The calculated corner height
      */
-    private float fluidCornerHeight(BlockAndTintGetter world, BlockPos origin, Fluid fluid, float fluidHeight, Direction dirA, Direction dirB, float fluidHeightA, float fluidHeightB, boolean exposedA, boolean exposedB) {
-        float cornerHeight;
-        if (this.improvedFluidShaping) {
-            float filteredHeightA = exposedA ? fluidHeightA : DISCARD_SAMPLE;
-            float filteredHeightB = exposedB ? fluidHeightB : DISCARD_SAMPLE;
+    private float fluidCornerHeight(WorldView world, BlockPos origin, Material fluid, float fluidHeight, Direction dirA, Direction dirB, float fluidHeightA, float fluidHeightB, boolean exposedA, boolean exposedB) {
+        float filteredHeightA = exposedA ? fluidHeightA : DISCARD_SAMPLE;
+        float filteredHeightB = exposedB ? fluidHeightB : DISCARD_SAMPLE;
 
-            if (filteredHeightA >= 1.0f || filteredHeightB >= 1.0f) {
-                return 1.0f;
-            }
-
-            cornerHeight = this.sampleFluidCornerSmart(world, origin, fluid, dirA, dirB, fluidHeightA, fluidHeightB, exposedA, exposedB, filteredHeightA, filteredHeightB);
-        } else {
-            if (fluidHeightA >= 1.0f || fluidHeightB >= 1.0f) {
-                return 1.0f;
-            }
-
-            cornerHeight = this.sampleFluidCornerBasic(world, origin, fluid, dirA, dirB, fluidHeightA, fluidHeightB);
+        if (filteredHeightA >= 1.0f || filteredHeightB >= 1.0f) {
+            return 1.0f;
         }
+
+        float cornerHeight = this.sampleFluidCornerSmart(world, origin, fluid, dirA, dirB, fluidHeightA, fluidHeightB, exposedA, exposedB, filteredHeightA, filteredHeightB);
+
         if (cornerHeight >= 1.0f) {
             return 1.0f;
         }
@@ -396,28 +278,24 @@ public class DefaultFluidRenderer {
         return result;
     }
 
-    // samples using the exposure path between the waterlogged blocks. This prevents slants from appearing when there's a fully blocked but waterlogged block next to a fluid. The downside is that it can somewhat obscure which direction the water is actually flowing.
-    private float sampleFluidCornerSmart(BlockAndTintGetter world, BlockPos origin, Fluid fluid, Direction dirA, Direction dirB, float fluidHeightA, float fluidHeightB, boolean exposedA, boolean exposedB, float filteredHeightA, float filteredHeightB) {
+    // samples using the exposure path between the neighboring blocks. This prevents slants from appearing when there's a fully blocked block next to a fluid. The downside is that it can somewhat obscure which direction the water is actually flowing.
+    private float sampleFluidCornerSmart(WorldView world, BlockPos origin, Material fluid, Direction dirA, Direction dirB, float fluidHeightA, float fluidHeightB, boolean exposedA, boolean exposedB, float filteredHeightA, float filteredHeightB) {
         //  "D" stands for diagonal
         boolean exposedADB = false;
 
         // if there is any fluid on either side, check if the diagonal has any
         if (filteredHeightA > 0.0f || filteredHeightB > 0.0f) {
             // check that there's an accessible path to the diagonal
-            BlockPos aNeighbor = this.scratchPos.setWithOffset(origin, dirA);
-            BlockState aNeighborState = world.getBlockState(aNeighbor);
-            boolean exposedAD = this.isFullBlockFluidSelfVisible(aNeighborState, dirB) &&
-                    this.isSideExposedOffset(world, aNeighborState, aNeighbor, dirB, 1.0f);
+            this.secondScratchPos.set(origin.getX() + dirA.getOffsetX(), origin.getY(), origin.getZ() + dirA.getOffsetZ());
+            boolean exposedAD = this.isSideExposedOffset(world, this.secondScratchPos, dirB, 1.0f);
 
-            BlockPos bNeighbor = this.scratchPos.setWithOffset(origin, dirB);
-            BlockState bNeighborState = world.getBlockState(bNeighbor);
-            boolean exposedBD = this.isFullBlockFluidSelfVisible(bNeighborState, dirA) &&
-                    this.isSideExposedOffset(world, bNeighborState, bNeighbor, dirA, 1.0f);
+            this.secondScratchPos.set(origin.getX() + dirB.getOffsetX(), origin.getY(), origin.getZ() + dirB.getOffsetZ());
+            boolean exposedBD = this.isSideExposedOffset(world, this.secondScratchPos, dirA, 1.0f);
 
             exposedADB = exposedAD && exposedBD;
             if (exposedA && exposedAD || exposedB && exposedBD) {
                 // add a sample using diagonal block's fluid height
-                BlockPos abNeighbor = this.scratchPos.set(origin).move(dirA).move(dirB);
+                BlockPos abNeighbor = this.secondScratchPos.set(origin.getX() + dirA.getOffsetX() + dirB.getOffsetX(), origin.getY(), origin.getZ() + dirA.getOffsetZ() + dirB.getOffsetZ());
                 float height = this.sampleFluidHeight(world, fluid, abNeighbor);
 
                 if (height >= 1.0f) {
@@ -439,95 +317,68 @@ public class DefaultFluidRenderer {
         return Float.NaN;
     }
 
-    private float sampleFluidCornerBasic(BlockAndTintGetter world, BlockPos origin, Fluid fluid, Direction dirA, Direction dirB, float fluidHeightA, float fluidHeightB) {
-        // if there is any fluid on either side, check if the diagonal has any
-        if (fluidHeightA > 0.0f || fluidHeightB > 0.0f) {
-            BlockPos abNeighbor = this.scratchPos.set(origin).move(dirA).move(dirB);
-            float height = this.sampleFluidHeight(world, fluid, abNeighbor);
+    public void render(LevelSlice level, BlockState blockState, BlockPos blockPos, BlockPos offset, TranslucentGeometryCollector collector, ChunkModelBuilder meshBuilder, net.caffeinemc.mods.sodium.client.render.chunk.terrain.material.Material material, ColorProvider<BlockState> colorProvider, TextureAtlasSprite[] sprites) {
+        Block block = blockState.getBlock();
+        Material fluid = block.getMaterial();
 
-            if (height >= 1.0f) {
-                return 1.0f;
-            }
+        block.updateShape(level, blockPos);
 
-            this.addHeightSample(height);
-        }
+        boolean upVisible = this.isFullBlockFluidSideVisible(level, blockPos, Direction.UP, blockState);
+        boolean downVisible = this.isFullBlockFluidSideVisible(level, blockPos, Direction.DOWN, blockState);
 
-        this.addHeightSample(fluidHeightA);
-        this.addHeightSample(fluidHeightB);
-
-        return Float.NaN;
-    }
-
-    public void render(LevelSlice level, BlockState blockState, FluidState fluidState, BlockPos blockPos, BlockPos offset, TranslucentGeometryCollector collector, ChunkModelBuilder meshBuilder, Material material, ColorProvider<FluidState> colorProvider, FluidModel sprites) {
-        Fluid fluid = fluidState.getType();
-
-        boolean upVisible = this.isFullBlockFluidSideVisible(level, blockPos, Direction.UP, fluidState);
-        boolean downVisible = this.isFullBlockFluidSelfVisible(blockState, Direction.DOWN) &&
-                this.isFullBlockFluidSideVisible(level, blockPos, Direction.DOWN, fluidState) &&
-                this.isSideExposedOffset(level, blockState, blockPos, Direction.DOWN, FULL_HEIGHT);
-
-        // self-visibility and visibility are kept separate because self-visibility is used by the corner height sampling
-        // while visibility would be too strict (as faces are not visible if there's an adjacent fluid of the same type)
-        boolean northSelfVisible = this.isFullBlockFluidSelfVisible(blockState, Direction.NORTH);
-        boolean southSelfVisible = this.isFullBlockFluidSelfVisible(blockState, Direction.SOUTH);
-        boolean westSelfVisible = this.isFullBlockFluidSelfVisible(blockState, Direction.WEST);
-        boolean eastSelfVisible = this.isFullBlockFluidSelfVisible(blockState, Direction.EAST);
-
-        boolean northVisible = northSelfVisible && this.isFullBlockFluidSideVisible(level, blockPos, Direction.NORTH, fluidState);
-        boolean southVisible = southSelfVisible && this.isFullBlockFluidSideVisible(level, blockPos, Direction.SOUTH, fluidState);
-        boolean westVisible = westSelfVisible && this.isFullBlockFluidSideVisible(level, blockPos, Direction.WEST, fluidState);
-        boolean eastVisible = eastSelfVisible && this.isFullBlockFluidSideVisible(level, blockPos, Direction.EAST, fluidState);
+        boolean northVisible = this.isFullBlockFluidSideVisible(level, blockPos, Direction.NORTH, blockState);
+        boolean southVisible = this.isFullBlockFluidSideVisible(level, blockPos, Direction.SOUTH, blockState);
+        boolean westVisible = this.isFullBlockFluidSideVisible(level, blockPos, Direction.WEST, blockState);
+        boolean eastVisible = this.isFullBlockFluidSideVisible(level, blockPos, Direction.EAST, blockState);
 
         // stop rendering if all faces of the fluid are occluded
-        boolean allButUpInvisible = !downVisible && !eastVisible && !westVisible && !northVisible && !southVisible;
-        if (!upVisible && allButUpInvisible) {
+        if (!upVisible && !downVisible && !eastVisible && !westVisible && !northVisible && !southVisible) {
             return;
         }
 
-        boolean isWater = fluidState.is(FluidTags.WATER);
+        boolean isWater = fluid == Material.WATER;
 
-        float fluidHeight = this.sampleFluidHeight(level, fluid, blockPos);
         float northWestHeight, southWestHeight, southEastHeight, northEastHeight;
-        if (fluidHeight >= 1.0f) {
-            northWestHeight = 1.0f;
-            southWestHeight = 1.0f;
-            southEastHeight = 1.0f;
-            northEastHeight = 1.0f;
+
+        if (this.improvedFluidShaping) {
+            float fluidHeight = this.sampleFluidHeight(level, fluid, blockPos);
+
+            if (fluidHeight >= 1.0f) {
+                northWestHeight = 1.0f;
+                southWestHeight = 1.0f;
+                southEastHeight = 1.0f;
+                northEastHeight = 1.0f;
+            } else {
+                // calculate the exposure of the side faces using a conservative estimate (1.0f) of the fluid height for deciding what neighbor samples to take
+                boolean northExposed = this.isSideExposedOffset(level, blockPos, Direction.NORTH, 1.0f);
+                boolean southExposed = this.isSideExposedOffset(level, blockPos, Direction.SOUTH, 1.0f);
+                boolean westExposed = this.isSideExposedOffset(level, blockPos, Direction.WEST, 1.0f);
+                boolean eastExposed = this.isSideExposedOffset(level, blockPos, Direction.EAST, 1.0f);
+
+                float heightNorth = this.sampleFluidHeight(level, fluid, blockPos, Direction.NORTH);
+                float heightSouth = this.sampleFluidHeight(level, fluid, blockPos, Direction.SOUTH);
+                float heightEast = this.sampleFluidHeight(level, fluid, blockPos, Direction.EAST);
+                float heightWest = this.sampleFluidHeight(level, fluid, blockPos, Direction.WEST);
+
+                northWestHeight = this.fluidCornerHeight(level, blockPos, fluid, fluidHeight, Direction.NORTH, Direction.WEST, heightNorth, heightWest, northExposed, westExposed);
+                southWestHeight = this.fluidCornerHeight(level, blockPos, fluid, fluidHeight, Direction.SOUTH, Direction.WEST, heightSouth, heightWest, southExposed, westExposed);
+                southEastHeight = this.fluidCornerHeight(level, blockPos, fluid, fluidHeight, Direction.SOUTH, Direction.EAST, heightSouth, heightEast, southExposed, eastExposed);
+                northEastHeight = this.fluidCornerHeight(level, blockPos, fluid, fluidHeight, Direction.NORTH, Direction.EAST, heightNorth, heightEast, northExposed, eastExposed);
+
+                // use the approximate exposure data to maybe cull faces
+                northVisible &= northExposed;
+                southVisible &= southExposed;
+                westVisible &= westExposed;
+                eastVisible &= eastExposed;
+            }
         } else {
-            // calculate the exposure of the side faces using a conservative estimate (1.0f) of the fluid height for deciding what neighbor samples to take
-            boolean northExposed = northSelfVisible && this.isSideExposedOffset(level, blockState, blockPos, Direction.NORTH, 1.0f);
-            boolean southExposed = southSelfVisible && this.isSideExposedOffset(level, blockState, blockPos, Direction.SOUTH, 1.0f);
-            boolean westExposed = westSelfVisible && this.isSideExposedOffset(level, blockState, blockPos, Direction.WEST, 1.0f);
-            boolean eastExposed = eastSelfVisible && this.isSideExposedOffset(level, blockState, blockPos, Direction.EAST, 1.0f);
-
-            float heightNorth = this.sampleFluidHeight(level, fluid, blockPos, Direction.NORTH);
-            float heightSouth = this.sampleFluidHeight(level, fluid, blockPos, Direction.SOUTH);
-            float heightEast = this.sampleFluidHeight(level, fluid, blockPos, Direction.EAST);
-            float heightWest = this.sampleFluidHeight(level, fluid, blockPos, Direction.WEST);
-
-            northWestHeight = this.fluidCornerHeight(level, blockPos, fluid, fluidHeight, Direction.NORTH, Direction.WEST, heightNorth, heightWest, northExposed, westExposed);
-            southWestHeight = this.fluidCornerHeight(level, blockPos, fluid, fluidHeight, Direction.SOUTH, Direction.WEST, heightSouth, heightWest, southExposed, westExposed);
-            southEastHeight = this.fluidCornerHeight(level, blockPos, fluid, fluidHeight, Direction.SOUTH, Direction.EAST, heightSouth, heightEast, southExposed, eastExposed);
-            northEastHeight = this.fluidCornerHeight(level, blockPos, fluid, fluidHeight, Direction.NORTH, Direction.EAST, heightNorth, heightEast, northExposed, eastExposed);
-
-            // use the approximate exposure data to maybe cull faces
-            northVisible &= northExposed;
-            southVisible &= southExposed;
-            westVisible &= westExposed;
-            eastVisible &= eastExposed;
+            northWestHeight = this.vanillaCornerHeight(level, blockPos, fluid, 0, 0);
+            southWestHeight = this.vanillaCornerHeight(level, blockPos, fluid, 0, 1);
+            southEastHeight = this.vanillaCornerHeight(level, blockPos, fluid, 1, 1);
+            northEastHeight = this.vanillaCornerHeight(level, blockPos, fluid, 1, 0);
         }
 
         float minHeight = Math.min(Math.min(northWestHeight, southWestHeight), Math.min(southEastHeight, northEastHeight));
-        float maxHeight = Math.max(Math.max(northWestHeight, southWestHeight), Math.max(southEastHeight, northEastHeight));
-
-        // with the corner heights, we can perform correct culling for the top face since it might be offset from the top of the block, and thus simply looking at occlusion faces isn't accurate.
-        if (upVisible && !this.isSliceFluidSelfVisible(blockState, Direction.UP, minHeight, maxHeight)) {
-            upVisible = false;
-
-            if (!downVisible && !eastVisible && !westVisible && !northVisible && !southVisible) {
-                return;
-            }
-        }
 
         float yOffset = !downVisible ? 0.0F : EPSILON;
 
@@ -539,13 +390,13 @@ public class DefaultFluidRenderer {
 
         // calculate up fluid face exposure
         if (upVisible) {
-            upVisible = this.isSideExposedOffset(level, blockState, blockPos, Direction.UP, minHeight);
+            upVisible = this.isSideExposedOffset(level, blockPos, Direction.UP, minHeight);
         }
 
         // apply heuristic to not render up face it's in a flooded cave
         boolean inwardsUpFaceVisible = true;
-        if (upVisible && fluidState.isSource()) {
-            var exposureResult = this.getUpFaceExposureByNeighbors(level, blockPos, fluidState);
+        if (upVisible && isSourceOfType(blockState, fluid)) {
+            var exposureResult = this.getUpFaceExposureByNeighbors(level, blockPos, fluid);
             if (this.hiddenFluidCulling) {
                 upVisible = exposureResult != NO_EXPOSURE;
             }
@@ -558,35 +409,34 @@ public class DefaultFluidRenderer {
             southEastHeight -= EPSILON;
             northEastHeight -= EPSILON;
 
-            Vec3 velocity = fluidState.getFlow(level, blockPos);
+            float flowAngle = (float) LiquidBlock.getFlowAngle(level, blockPos, fluid);
 
             TextureAtlasSprite sprite;
             float u1, u2, u3, u4;
             float v1, v2, v3, v4;
 
-            if (velocity.x == 0.0D && velocity.z == 0.0D) {
-                sprite = sprites.stillMaterial().sprite();
-                u1 = sprite.getU(0.0f);
-                v1 = sprite.getV(0.0f);
+            if (flowAngle < -999.0F) {
+                sprite = sprites[0];
+                u1 = sprite.getU(0.0);
+                v1 = sprite.getV(0.0);
                 u2 = u1;
-                v2 = sprite.getV(1.0f);
-                u3 = sprite.getU(1.0f);
+                v2 = sprite.getV(16.0);
+                u3 = sprite.getU(16.0);
                 v3 = v2;
                 u4 = u3;
                 v4 = v1;
             } else {
-                sprite = sprites.flowingMaterial().sprite();
-                float dir = (float) Mth.atan2(velocity.z, velocity.x) - (1.5707964f);
-                float sin = Mth.sin(dir) * 0.25F;
-                float cos = Mth.cos(dir) * 0.25F;
-                u1 = sprite.getU(0.5F + (-cos - sin));
-                v1 = sprite.getV(0.5F + -cos + sin);
-                u2 = sprite.getU(0.5F + -cos + sin);
-                v2 = sprite.getV(0.5F + cos + sin);
-                u3 = sprite.getU(0.5F + cos + sin);
-                v3 = sprite.getV(0.5F + (cos - sin));
-                u4 = sprite.getU(0.5F + (cos - sin));
-                v4 = sprite.getV(0.5F + (-cos - sin));
+                sprite = sprites[1];
+                float sin = Mth.sin(flowAngle) * 0.25F;
+                float cos = Mth.cos(flowAngle) * 0.25F;
+                u1 = sprite.getU(8.0F + (-cos - sin) * 16.0F);
+                v1 = sprite.getV(8.0F + (-cos + sin) * 16.0F);
+                u2 = sprite.getU(8.0F + (-cos + sin) * 16.0F);
+                v2 = sprite.getV(8.0F + (cos + sin) * 16.0F);
+                u3 = sprite.getU(8.0F + (cos + sin) * 16.0F);
+                v3 = sprite.getV(8.0F + (cos - sin) * 16.0F);
+                u4 = sprite.getU(8.0F + (cos - sin) * 16.0F);
+                v4 = sprite.getV(8.0F + (-cos - sin) * 16.0F);
             }
 
             quad.setSprite(sprite);
@@ -616,7 +466,7 @@ public class DefaultFluidRenderer {
                 setVertex(quad, 3, 1.0F, northEastHeight, 0.0f, u4, v4);
             }
 
-            this.updateQuad(quad, level, blockPos, lighter, Direction.UP, ModelQuadFacing.POS_Y, 1.0F, colorProvider, fluidState);
+            this.updateQuad(quad, level, blockPos, lighter, Direction.UP, ModelQuadFacing.POS_Y, 1.0F, colorProvider, blockState);
             this.writeQuad(meshBuilder, collector, material, offset, quad, aligned ? ModelQuadFacing.POS_Y : ModelQuadFacing.UNASSIGNED, false);
 
             if (inwardsUpFaceVisible) {
@@ -625,12 +475,12 @@ public class DefaultFluidRenderer {
         }
 
         if (downVisible) {
-            TextureAtlasSprite sprite = sprites.stillMaterial().sprite();
+            TextureAtlasSprite sprite = sprites[0];
 
-            float minU = sprite.getU0();
-            float maxU = sprite.getU1();
-            float minV = sprite.getV0();
-            float maxV = sprite.getV1();
+            float minU = sprite.getUMin();
+            float maxU = sprite.getUMax();
+            float minV = sprite.getVMin();
+            float maxV = sprite.getVMax();
             quad.setSprite(sprite);
 
             setVertex(quad, 0, 0.0f, yOffset, 1.0F, minU, maxV);
@@ -638,23 +488,8 @@ public class DefaultFluidRenderer {
             setVertex(quad, 2, 1.0F, yOffset, 0.0f, maxU, minV);
             setVertex(quad, 3, 1.0F, yOffset, 1.0F, maxU, maxV);
 
-            this.updateQuad(quad, level, blockPos, lighter, Direction.DOWN, ModelQuadFacing.NEG_Y, 1.0F, colorProvider, fluidState);
+            this.updateQuad(quad, level, blockPos, lighter, Direction.DOWN, ModelQuadFacing.NEG_Y, 0.5F, colorProvider, blockState);
             this.writeQuad(meshBuilder, collector, material, offset, quad, ModelQuadFacing.NEG_Y, false);
-
-            // render inwards facing down fluid face using the same heuristic as the side faces.
-            // this fixes a number of inconsistencies between the top and side faces
-            var below = this.secondScratchPos.setWithOffset(blockPos, Direction.DOWN);
-            var blockStateBelow = level.getBlockState(below);
-            if (!PlatformBlockAccess.getInstance().shouldShowFluidOverlay(blockStateBelow, level, this.scratchPos, fluidState)) {
-                // additionally check the fluid state of the blocks below to prevent rendering the down face if there's no side fluid faces
-                var northIsFluid = level.getFluidState(this.scratchPos.setWithOffset(below, Direction.NORTH)).getType().isSame(fluid);
-                var southIsFluid = level.getFluidState(this.scratchPos.setWithOffset(below, Direction.SOUTH)).getType().isSame(fluid);
-                var westIsFluid = level.getFluidState(this.scratchPos.setWithOffset(below, Direction.WEST)).getType().isSame(fluid);
-                var eastIsFluid = level.getFluidState(this.scratchPos.setWithOffset(below, Direction.EAST)).getType().isSame(fluid);
-                if (northIsFluid || southIsFluid || westIsFluid || eastIsFluid) {
-                    this.writeQuad(meshBuilder, collector, material, offset, quad, ModelQuadFacing.POS_Y, true);
-                }
-            }
         }
 
         quad.setFlags(ModelQuadFlags.IS_PARALLEL | ModelQuadFlags.IS_ALIGNED);
@@ -718,27 +553,27 @@ public class DefaultFluidRenderer {
             }
 
             var sideFluidHeight = Math.max(c1, c2);
-            this.scratchPos.setWithOffset(blockPos, dir);
+            this.scratchPos.set(blockPos.getX() + dir.getOffsetX(), blockPos.getY(), blockPos.getZ() + dir.getOffsetZ());
 
-            if (this.isFluidSideExposed(level, blockState, this.scratchPos, dir, sideFluidHeight)) {
-                TextureAtlasSprite sprite = sprites.flowingMaterial().sprite();
+            if (this.isFluidSideExposed(level, this.scratchPos, dir, sideFluidHeight)) {
+                TextureAtlasSprite sprite = sprites[1];
 
                 boolean isOverlay = false;
 
-                if (sprites.overlayMaterial() != null) {
+                if (sprites.length > 2 && sprites[2] != null) {
                     BlockState adjBlock = level.getBlockState(this.scratchPos);
 
-                    if (PlatformBlockAccess.getInstance().shouldShowFluidOverlay(adjBlock, level, this.scratchPos, fluidState)) {
-                        sprite = sprites.overlayMaterial().sprite();
+                    if (PlatformBlockAccess.getInstance().shouldShowFluidOverlay(adjBlock, level, this.scratchPos, blockState)) {
+                        sprite = sprites[2];
                         isOverlay = true;
                     }
                 }
 
-                float u1 = sprite.getU(0.5F);
-                float u2 = sprite.getU(0.0F);
-                float v1 = sprite.getV((1.0F - c1) * 0.5F);
-                float v2 = sprite.getV((1.0F - c2) * 0.5F);
-                float v3 = sprite.getV(0.5F);
+                float u1 = sprite.getU(8.0);
+                float u2 = sprite.getU(0.0);
+                float v1 = sprite.getV((1.0F - c1) * 16.0F * 0.5F);
+                float v2 = sprite.getV((1.0F - c2) * 16.0F * 0.5F);
+                float v3 = sprite.getV(8.0);
 
                 quad.setSprite(sprite);
 
@@ -751,7 +586,7 @@ public class DefaultFluidRenderer {
 
                 ModelQuadFacing facing = ModelQuadFacing.fromDirection(dir);
 
-                this.updateQuad(quad, level, blockPos, lighter, dir, facing, br, colorProvider, fluidState);
+                this.updateQuad(quad, level, blockPos, lighter, dir, facing, br, colorProvider, blockState);
                 this.writeQuad(meshBuilder, collector, material, offset, quad, facing, false);
 
                 if (!isOverlay) {
@@ -772,7 +607,7 @@ public class DefaultFluidRenderer {
      * <p>
      * NOTE: Sometimes this suffers from missing block updates because neighboring chunks aren't rebuild if the block receiving the update wasn't on the chunk border.
      */
-    private int getUpFaceExposureByNeighbors(BlockAndTintGetter level, BlockPos origin, FluidState fluidState) {
+    private int getUpFaceExposureByNeighbors(WorldView level, BlockPos origin, Material fluidState) {
         // when hidden fluid culling is enabled, the radius is greater to somewhat compensate for the potential fluid surface interruption
         final int radius = this.hiddenFluidCulling ? 2 : 1;
 
@@ -825,7 +660,7 @@ public class DefaultFluidRenderer {
         return 1L << ((x + 2) + (z + 2) * 5);
     }
 
-    private int visitExposureNeighbor(BlockAndTintGetter level, BlockPos origin, FluidState fluidState, int xOffset, int zOffset) {
+    private int visitExposureNeighbor(WorldView level, BlockPos origin, Material fluidState, int xOffset, int zOffset) {
         // stop if position was already visited previously
         var upNeighborMask = this.offsetToMask(xOffset, zOffset);
         if ((this.visited & upNeighborMask) != 0) {
@@ -834,21 +669,21 @@ public class DefaultFluidRenderer {
         this.visited |= upNeighborMask;
 
         // stop at solid blocks, don't propagate but also not considered exposed
-        var neighborBlockState = level.getBlockState(this.scratchPos.setWithOffset(origin, xOffset, 0, zOffset));
-        if (neighborBlockState.isSolidRender()) {
+        var neighborBlockState = level.getBlockState(this.scratchPos.set(origin.getX() + xOffset, origin.getY(), origin.getZ() + zOffset));
+        if (neighborBlockState.getBlock().isSolidRender()) {
             return NO_EXPOSURE;
         }
 
-        var fluid = fluidState.getType();
-        var aboveBlockState = level.getBlockState(this.scratchPos.move(Direction.UP));
-        var aboveIsSameFluid = aboveBlockState.getFluidState().isSourceOfType(fluid);
+        var fluid = fluidState;
+        var aboveBlockState = level.getBlockState(this.scratchPos.set(origin.getX() + xOffset, origin.getY() + 1, origin.getZ() + zOffset));
+        var aboveIsSameFluid = isSourceOfType(aboveBlockState, fluid);
 
         var result = NO_EXPOSURE;
 
         // propagate connectedness through same-type fluid blocks.
         // only propagate if the block above is not the same fluid. Since if it is, the propagation stops
         // since the potential fluid surface is not connected.
-        if (neighborBlockState.getFluidState().isSourceOfType(fluid)) {
+        if (isSourceOfType(neighborBlockState, fluid)) {
             if (!aboveIsSameFluid) {
                 this.stack.add(xOffset);
                 this.stack.add(zOffset);
@@ -861,8 +696,8 @@ public class DefaultFluidRenderer {
         // If it's a block that should have fluid faces rendered against it, expose both. Otherwise, just the outwards face is rendered
         // to prevent the inwards face from being visible from within the water. However, the outwards face is still visible from the outside
         // and needs to be rendered in any case the block is not solid.
-        if (!aboveIsSameFluid && !aboveBlockState.isSolidRender()) {
-            if (!PlatformBlockAccess.getInstance().shouldShowFluidOverlay(aboveBlockState, level, this.scratchPos, fluidState)) {
+        if (!aboveIsSameFluid && !aboveBlockState.getBlock().isSolidRender()) {
+            if (!PlatformBlockAccess.getInstance().shouldShowFluidOverlay(aboveBlockState, level, this.scratchPos, null)) {
                 return BOTH_EXPOSED;
             } else {
                 // propagation can't stop immediately since the inwards face might still become exposed through further traversal
@@ -878,7 +713,7 @@ public class DefaultFluidRenderer {
     }
 
     private void updateQuad(ModelQuadViewMutable quad, LevelSlice level, BlockPos pos, LightPipeline lighter, Direction dir, ModelQuadFacing facing, float brightness,
-                            ColorProvider<FluidState> colorProvider, FluidState fluidState) {
+                            ColorProvider<BlockState> colorProvider, BlockState fluidState) {
 
         int normal;
         if (facing.isAligned()) {
@@ -891,9 +726,15 @@ public class DefaultFluidRenderer {
 
         QuadLightData light = this.quadLightData;
 
-        lighter.calculate(quad, pos, light, null, dir, Direction.UP, false);
+        lighter.calculate(quad, pos, light, null, dir, Direction.UP, false, false);
 
-        colorProvider.getColors(level, pos, this.scratchPos, fluidState, quad, this.quadColors, level.hasBiomeBlend());
+        if (colorProvider != null) {
+            colorProvider.getColors(level, pos, this.scratchPos, fluidState, quad, this.quadColors, level.hasBiomeBlend());
+        } else {
+            for (int i = 0; i < 4; i++) {
+                this.quadColors[i] = 0xFFFFFFFF;
+            }
+        }
 
         // multiply the per-vertex color against the combined brightness
         // the combined brightness is the per-vertex brightness multiplied by the block's brightness
@@ -903,7 +744,7 @@ public class DefaultFluidRenderer {
         }
     }
 
-    private void writeQuad(ChunkModelBuilder builder, TranslucentGeometryCollector collector, Material material, BlockPos offset, ModelQuadView quad,
+    private void writeQuad(ChunkModelBuilder builder, TranslucentGeometryCollector collector, net.caffeinemc.mods.sodium.client.render.chunk.terrain.material.Material material, BlockPos offset, ModelQuadView quad,
                            ModelQuadFacing facing, boolean flip) {
         var vertices = this.vertices;
 

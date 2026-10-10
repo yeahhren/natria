@@ -1,7 +1,7 @@
 package net.caffeinemc.mods.sodium.client.render.chunk.storage;
 
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSection;
-import net.minecraft.core.SectionPos;
+import net.caffeinemc.mods.sodium.client.util.SectionPos;
 
 /**
  * Controls access to the map of render sections.

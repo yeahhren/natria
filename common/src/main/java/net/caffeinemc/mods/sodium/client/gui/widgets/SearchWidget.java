@@ -6,14 +6,15 @@ import net.caffeinemc.mods.sodium.client.config.structure.Option;
 import net.caffeinemc.mods.sodium.client.gui.ButtonTheme;
 import net.caffeinemc.mods.sodium.client.gui.Colors;
 import net.caffeinemc.mods.sodium.client.gui.Layout;
+import net.caffeinemc.mods.sodium.client.gui.Texts;
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
+import net.minecraft.text.Formatting;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
+import net.caffeinemc.mods.sodium.client.gui.input.CharacterEvent;
+import net.caffeinemc.mods.sodium.client.gui.input.KeyEvent;
+import net.minecraft.text.Text;
+import net.minecraft.text.TranslatableText;
+import net.minecraft.text.LiteralText;
 import org.jspecify.annotations.NonNull;
 
 import java.util.List;
@@ -57,7 +58,7 @@ public class SearchWidget extends AbstractParentWidget {
         int searchBoxWidth = width - Layout.BUTTON_SHORT;
         this.clearButton = new FlatButtonWidget(
                 new Dim2i(x + searchBoxWidth, y, Layout.BUTTON_SHORT, Layout.BUTTON_SHORT),
-                Component.literal("×"),
+                new LiteralText("×"),
                 this::clearSearch,
                 true,
                 false,
@@ -67,18 +68,17 @@ public class SearchWidget extends AbstractParentWidget {
         this.searchBox = new EditBox(
                 this.font,
                 x + Layout.INNER_MARGIN,
-                y + Layout.BUTTON_SHORT / 2 - this.font.lineHeight / 2,
+                y + Layout.BUTTON_SHORT / 2 - this.font.fontHeight / 2,
                 searchBoxWidth - Layout.BUTTON_SHORT,
                 Layout.BUTTON_SHORT,
-                Component.translatable("sodium.options.search")
+                new TranslatableText("sodium.options.search")
         );
 
         this.searchBox.setMaxLength(200);
         this.searchBox.setBordered(false);
         this.searchBox.setResponder(this::triggerSearch);
         this.searchBox.setHint(
-                Component.translatable("sodium.options.search.hint")
-                        .withStyle(Style.EMPTY.withColor(ChatFormatting.GRAY)));
+                Texts.withStyle(new TranslatableText("sodium.options.search.hint"), Formatting.GRAY));
 
         this.addChild(this.searchBox);
         this.addChild(this.clearButton);

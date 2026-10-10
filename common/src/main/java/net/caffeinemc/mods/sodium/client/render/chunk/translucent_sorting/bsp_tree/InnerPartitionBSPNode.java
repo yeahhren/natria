@@ -15,7 +15,7 @@ import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.quad.T
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
 import net.caffeinemc.mods.sodium.client.util.MathUtil;
 import net.caffeinemc.mods.sodium.client.util.sorting.RadixSort;
-import net.minecraft.util.Mth;
+import net.caffeinemc.mods.sodium.client.util.Mth;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 

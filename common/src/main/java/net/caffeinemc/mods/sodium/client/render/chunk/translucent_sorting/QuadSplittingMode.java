@@ -1,8 +1,9 @@
 package net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting;
 
 import net.caffeinemc.mods.sodium.client.gui.options.TextProvider;
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
+import net.minecraft.text.Text;
+import net.minecraft.text.TranslatableText;
+import net.caffeinemc.mods.sodium.client.util.Mth;
 
 public enum QuadSplittingMode implements TextProvider {
     OFF("/", 1.0f, true, "sodium.options.quad_splitting.off"),
@@ -14,17 +15,17 @@ public enum QuadSplittingMode implements TextProvider {
     // how much bigger the final geometry is allowed to be compared to the input geometry when performing quad splitting.
     private final float maxAmplificationFactor;
     private final boolean quantizeTriggerNormals;
-    private final Component name;
+    private final Text name;
 
     QuadSplittingMode(String shortName, float maxAmplificationFactor, boolean quantizeTriggerNormals, String name) {
         this.shortName = shortName;
         this.maxAmplificationFactor = maxAmplificationFactor;
         this.quantizeTriggerNormals = quantizeTriggerNormals;
-        this.name = Component.translatable(name);
+        this.name = new TranslatableText(name);
     }
 
     @Override
-    public Component getLocalizedName() {
+    public Text getLocalizedName() {
         return this.name;
     }
 

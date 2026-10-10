@@ -1,12 +1,12 @@
 package net.caffeinemc.mods.sodium.client.render.chunk;
 
-import com.mojang.renderpearl.api.pipeline.IndexType;
-import com.mojang.renderpearl.api.buffers.GpuBuffer;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.textures.GpuSampler;
+import net.caffeinemc.mods.sodium.client.gpu.api.pipeline.IndexType;
+import net.caffeinemc.mods.sodium.client.gpu.api.buffers.GpuBuffer;
+import net.caffeinemc.mods.sodium.client.gpu.api.buffers.GpuBufferSlice;
+import net.caffeinemc.mods.sodium.client.gpu.api.commands.RenderPass;
+import net.caffeinemc.mods.sodium.client.gpu.RenderSystem;
+import net.caffeinemc.mods.sodium.client.gpu.api.textures.FilterMode;
+import net.caffeinemc.mods.sodium.client.gpu.api.textures.GpuSampler;
 import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.caffeinemc.mods.sodium.client.gpu.device.batch.MultiDrawBatch;
 import net.caffeinemc.mods.sodium.client.gpu.device.context.DrawContext;
@@ -21,10 +21,12 @@ import net.caffeinemc.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexType;
 import net.caffeinemc.mods.sodium.client.render.viewport.CameraTransform;
 import net.caffeinemc.mods.sodium.client.util.BitwiseMath;
+import net.caffeinemc.mods.sodium.client.gpu.api.textures.GpuTextureView;
 import net.caffeinemc.mods.sodium.client.util.FogParameters;
+import net.caffeinemc.mods.sodium.client.util.GameRendererStorage;
 import net.caffeinemc.mods.sodium.client.util.UInt32;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.oit.OitStage;
+import net.caffeinemc.mods.sodium.client.render.oit.OitStage;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
@@ -36,6 +38,8 @@ public class DefaultChunkRenderer extends ShaderChunkRenderer {
     private final SharedQuadIndexBuffer sharedIndexBuffer;
     private final DrawContext drawContext = DrawContext.create();
     public static final int PUSH_CONSTANT_RANGE = 20;
+
+    private static final GpuTextureView LIGHTMAP = GpuTextureView.of(() -> ((GameRendererStorage) Minecraft.getInstance().gameRenderer).sodium$getLightmapTextureId());
 
     public DefaultChunkRenderer(ChunkVertexType vertexType) {
         super(vertexType);
@@ -132,7 +136,7 @@ public class DefaultChunkRenderer extends ShaderChunkRenderer {
 
         pass.setUniform("u_Globals", uniformData);
         pass.setUniform("u_SectionTimeInfo", sectionTimeInfo);
-        pass.setUniform("u_LightTex", Minecraft.getInstance().gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+        pass.setUniform("u_LightTex", LIGHTMAP, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
         pass.setUniform("u_BlockTex", renderPass.getAtlas(), terrainSampler);
 
         while (iterator.hasNext()) {

@@ -1,7 +1,7 @@
 package net.caffeinemc.mods.sodium.client.model.light.smooth;
 
-import net.minecraft.core.Direction;
-import net.minecraft.util.Mth;
+import net.minecraft.util.math.Direction;
+import net.caffeinemc.mods.sodium.client.util.Mth;
 
 /**
  * The neighbor information for each face of a block, used when performing smooth lighting in order to calculate
@@ -245,6 +245,6 @@ enum AoNeighborInfo {
      * @return Returns the {@link AoNeighborInfo} which corresponds with the specified direction
      */
     public static AoNeighborInfo get(Direction direction) {
-        return VALUES[direction.get3DDataValue()];
+        return VALUES[direction.ordinal()];
     }
 }

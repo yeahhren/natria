@@ -1,7 +1,13 @@
 package net.caffeinemc.mods.sodium.client.render.frapi.wrapper;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.caffeinemc.mods.sodium.api.util.ColorARGB;
+import net.caffeinemc.mods.sodium.api.util.NormI8;
+import net.caffeinemc.mods.sodium.api.vertex.attributes.common.ColorAttribute;
+import net.caffeinemc.mods.sodium.api.vertex.attributes.common.LightAttribute;
+import net.caffeinemc.mods.sodium.api.vertex.attributes.common.NormalAttribute;
+import net.caffeinemc.mods.sodium.api.vertex.attributes.common.PositionAttribute;
+import net.caffeinemc.mods.sodium.api.vertex.attributes.common.TextureAttribute;
+import net.caffeinemc.mods.sodium.api.vertex.buffer.VertexBufferWriter;
 import net.caffeinemc.mods.sodium.client.render.model.QuadViewImpl;
 import net.caffeinemc.mods.sodium.client.render.model.SodiumQuadAtlas;
 import net.caffeinemc.mods.sodium.client.render.model.SodiumShadeMode;
@@ -9,18 +15,29 @@ import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadAtlas;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadView;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.ShadeMode;
 import net.fabricmc.fabric.api.util.TriState;
-import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
-import net.minecraft.client.renderer.item.ItemStackRenderState;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.core.Direction;
+import net.minecraft.client.render.block.BlockLayer;
+import net.minecraft.client.render.vertex.BufferBuilder;
+import net.minecraft.client.render.vertex.DefaultVertexFormat;
+import net.minecraft.client.render.vertex.VertexFormat;
+import net.minecraft.util.math.Direction;
 import org.joml.*;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+import org.lwjgl.system.MemoryStack;
 
 public class QuadViewWrapper implements QuadView {
     private static final TriState[] TO_FABRIC = new TriState[] {
-        TriState.TRUE, TriState.FALSE, TriState.DEFAULT
+        TriState.FALSE, TriState.DEFAULT, TriState.TRUE
     };
+
+    private static final VertexFormat BUFFER_FORMAT = new VertexFormat()
+            .addElement(DefaultVertexFormat.POSITION_ELEMENT)
+            .addElement(DefaultVertexFormat.COLOR_ELEMENT)
+            .addElement(DefaultVertexFormat.UV0_ELEMENT)
+            .addElement(DefaultVertexFormat.UV1_ELEMENT)
+            .addElement(DefaultVertexFormat.NORMAL_ELEMENT)
+            .addElement(DefaultVertexFormat.PADDING_ELEMENT);
+    private static final int BUFFER_STRIDE = 32;
 
     private QuadViewImpl quad;
     private final Vector4f posVec = new Vector4f();
@@ -127,23 +144,8 @@ public class QuadViewWrapper implements QuadView {
     }
 
     @Override
-    public @Nullable ChunkSectionLayer chunkLayer() {
+    public @Nullable BlockLayer chunkLayer() {
         return this.quad.getRenderType();
-    }
-
-    @Override
-    public RenderType itemRenderType() {
-        return this.quad.itemRenderType();
-    }
-
-    @Override
-    public RenderType itemGlintRenderType() {
-        return this.quad.itemGlintRenderType();
-    }
-
-    @Override
-    public RenderType itemGlintSpecialRenderType() {
-        return this.quad.itemGlintSpecialRenderType();
     }
 
     @Override
@@ -159,11 +161,6 @@ public class QuadViewWrapper implements QuadView {
     @Override
     public TriState ambientOcclusion() {
         return TO_FABRIC[this.quad.ambientOcclusion().ordinal()];
-    }
-
-    @Override
-    public ItemStackRenderState.@Nullable FoilType foilType() {
-        return this.quad.glint();
     }
 
     @Override
@@ -191,23 +188,13 @@ public class QuadViewWrapper implements QuadView {
     }
 
     @Override
-    public final void buffer(int overlayCoords, VertexConsumer vertexConsumer) {
-        if (!this.quad.hasVertexNormals()) {
-            final Vector3fc faceNormal = this.faceNormal();
+    public final void buffer(BufferBuilder bufferBuilder) {
+        final Vector3f normalVec = this.normalVec;
+        final Vector3fc faceNormal = this.faceNormal();
 
-            for (int i = 0; i < 4; i++) {
-                vertexConsumer.addVertex(this.x(i), this.y(i), this.z(i), this.color(i), this.u(i), this.v(i), overlayCoords, this.lightmap(i), faceNormal.x(), faceNormal.y(), faceNormal.z());
-            }
-        } else if (this.quad.hasAllVertexNormals()) {
-            final Vector3f normalVec = this.normalVec;
-
-            for (int i = 0; i < 4; i++) {
-                this.copyNormal(i, normalVec);
-                vertexConsumer.addVertex(this.x(i), this.y(i), this.z(i), this.color(i), this.u(i), this.v(i), overlayCoords, this.lightmap(i), normalVec.x(), normalVec.y(), normalVec.z());
-            }
-        } else {
-            final Vector3f normalVec = this.normalVec;
-            final Vector3fc faceNormal = this.faceNormal();
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            long buffer = stack.nmalloc(4 * BUFFER_STRIDE);
+            long ptr = buffer;
 
             for (int i = 0; i < 4; i++) {
                 if (this.hasNormal(i)) {
@@ -216,50 +203,15 @@ public class QuadViewWrapper implements QuadView {
                     normalVec.set(faceNormal);
                 }
 
-                vertexConsumer.addVertex(this.x(i), this.y(i), this.z(i), this.color(i), this.u(i), this.v(i), overlayCoords, this.lightmap(i), normalVec.x(), normalVec.y(), normalVec.z());
+                PositionAttribute.put(ptr, this.x(i), this.y(i), this.z(i));
+                ColorAttribute.set(ptr + 12L, ColorARGB.toABGR(this.color(i)));
+                TextureAttribute.put(ptr + 16L, this.u(i), this.v(i));
+                LightAttribute.set(ptr + 24L, this.lightmap(i));
+                NormalAttribute.set(ptr + 28L, NormI8.pack(normalVec));
+                ptr += BUFFER_STRIDE;
             }
-        }
-    }
 
-    // TODO: Optimize this (26.1)
-    @Override
-    public final void buffer(int overlayCoords, PoseStack.Pose pose, VertexConsumer vertexConsumer) {
-        final Vector4f posVec = this.posVec;
-        final Vector3f normalVec = this.normalVec;
-        final Matrix4f posMatrix = pose.pose();
-
-        if (!this.quad.hasVertexNormals()) {
-            pose.transformNormal(this.faceNormal(), normalVec);
-
-            for (int i = 0; i < 4; i++) {
-                posVec.set(this.x(i), this.y(i), this.z(i), 1.0f);
-                posVec.mul(posMatrix);
-                vertexConsumer.addVertex(posVec.x(), posVec.y(), posVec.z(), this.color(i), this.u(i), this.v(i), overlayCoords, this.lightmap(i), normalVec.x(), normalVec.y(), normalVec.z());
-            }
-        } else if (this.quad.hasAllVertexNormals()) {
-            for (int i = 0; i < 4; i++) {
-                posVec.set(this.x(i), this.y(i), this.z(i), 1.0f);
-                posVec.mul(posMatrix);
-                this.copyNormal(i, normalVec);
-                pose.transformNormal(normalVec, normalVec);
-                vertexConsumer.addVertex(posVec.x(), posVec.y(), posVec.z(), this.color(i), this.u(i), this.v(i), overlayCoords, this.lightmap(i), normalVec.x(), normalVec.y(), normalVec.z());
-            }
-        } else {
-            final Vector3f transformedFaceNormal = pose.transformNormal(this.faceNormal(), this.normalVec1);
-
-            for (int i = 0; i < 4; i++) {
-                posVec.set(this.x(i), this.y(i), this.z(i), 1.0f);
-                posVec.mul(posMatrix);
-
-                if (this.hasNormal(i)) {
-                    this.copyNormal(i, normalVec);
-                    pose.transformNormal(normalVec, normalVec);
-                } else {
-                    normalVec.set(transformedFaceNormal);
-                }
-
-                vertexConsumer.addVertex(posVec.x(), posVec.y(), posVec.z(), this.color(i), this.u(i), this.v(i), overlayCoords, this.lightmap(i), normalVec.x(), normalVec.y(), normalVec.z());
-            }
+            VertexBufferWriter.of(bufferBuilder).push(stack, buffer, 4, BUFFER_FORMAT);
         }
     }
 

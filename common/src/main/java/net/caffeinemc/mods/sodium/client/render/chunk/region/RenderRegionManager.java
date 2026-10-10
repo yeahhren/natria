@@ -17,9 +17,9 @@ import net.caffeinemc.mods.sodium.client.render.chunk.data.BuiltSectionMeshParts
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.DefaultTerrainRenderPasses;
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
 import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.data.SharedIndexSorter;
-import net.minecraft.client.Minecraft;
-import net.minecraft.util.profiling.Profiler;
-import net.minecraft.util.profiling.ProfilerFiller;
+import net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer;
+import net.caffeinemc.mods.sodium.client.util.profiling.Profiler;
+import net.caffeinemc.mods.sodium.client.util.profiling.ProfilerFiller;
 import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
@@ -150,7 +150,7 @@ public class RenderRegionManager {
             return;
         }
 
-        var cameraPosition = Minecraft.getInstance().gameRenderer.mainCamera().position();
+        var cameraPosition = SodiumWorldRenderer.instance().getCameraPosition();
 
         var resources = region.createResources();
 

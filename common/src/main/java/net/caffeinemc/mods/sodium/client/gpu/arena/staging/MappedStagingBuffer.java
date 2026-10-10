@@ -1,16 +1,12 @@
 package net.caffeinemc.mods.sodium.client.gpu.arena.staging;
 
-import com.mojang.renderpearl.api.buffers.GpuBuffer;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.commands.GpuFence;
-import com.mojang.renderpearl.backend.opengl.GlBuffer;
-import com.mojang.renderpearl.backend.opengl.GlDevice;
-import com.mojang.blaze3d.systems.RenderSystem;
+import net.caffeinemc.mods.sodium.client.gpu.api.buffers.GpuBuffer;
+import net.caffeinemc.mods.sodium.client.gpu.api.buffers.GpuBufferSlice;
+import net.caffeinemc.mods.sodium.client.gpu.api.commands.GpuFence;
+import net.caffeinemc.mods.sodium.client.gpu.RenderSystem;
 import it.unimi.dsi.fastutil.PriorityQueue;
 import it.unimi.dsi.fastutil.objects.ObjectArrayFIFOQueue;
-import net.caffeinemc.mods.sodium.client.gpu.device.backend.DrawBackend;
 import net.caffeinemc.mods.sodium.client.util.MathUtil;
-import net.caffeinemc.mods.sodium.mixin.core.GpuDeviceAccessor;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;

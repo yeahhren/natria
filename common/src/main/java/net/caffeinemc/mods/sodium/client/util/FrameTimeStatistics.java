@@ -35,6 +35,9 @@ public final class FrameTimeStatistics {
     private long[] heap;
     private volatile Reference2LongArrayMap<Percentile> cached;
 
+    private long[] sorted;
+    private long[] overlay;
+
     private FrameTimeStatistics() {
     }
 
@@ -56,6 +59,32 @@ public final class FrameTimeStatistics {
 
     public void invalidate() {
         this.cached = null;
+        this.overlay = null;
+    }
+
+    public long[] getOverlayPercentiles() {
+        if (this.overlay == null) {
+            int n = this.sampleSize;
+
+            if (n <= 0) {
+                return null;
+            }
+
+            if (this.sorted == null) {
+                this.sorted = new long[SAMPLE_COUNT];
+            }
+
+            this.copyMostRecentSamples(this.sorted, 0, n);
+            Arrays.sort(this.sorted, 0, n);
+
+            this.overlay = new long[] {
+                    this.sorted[Math.min(n - 1, (int) (n * 0.5))],
+                    this.sorted[Math.min(n - 1, (int) (n * 0.95))],
+                    this.sorted[Math.min(n - 1, (int) (n * 0.99))]
+            };
+        }
+
+        return this.overlay;
     }
 
     private Reference2LongArrayMap<Percentile> compute() {

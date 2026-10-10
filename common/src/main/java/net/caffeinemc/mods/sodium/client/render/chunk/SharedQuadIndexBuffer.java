@@ -1,8 +1,8 @@
 package net.caffeinemc.mods.sodium.client.render.chunk;
 
-import com.mojang.renderpearl.api.pipeline.IndexType;
-import com.mojang.renderpearl.api.buffers.GpuBuffer;
-import com.mojang.blaze3d.systems.RenderSystem;
+import net.caffeinemc.mods.sodium.client.gpu.api.pipeline.IndexType;
+import net.caffeinemc.mods.sodium.client.gpu.api.buffers.GpuBuffer;
+import net.caffeinemc.mods.sodium.client.gpu.RenderSystem;
 import net.caffeinemc.mods.sodium.client.util.NativeBuffer;
 
 import java.nio.ByteBuffer;

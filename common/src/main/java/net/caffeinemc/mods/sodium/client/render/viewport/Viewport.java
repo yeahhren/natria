@@ -1,8 +1,8 @@
 package net.caffeinemc.mods.sodium.client.render.viewport;
 
 import net.caffeinemc.mods.sodium.client.render.viewport.frustum.Frustum;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
+import net.minecraft.util.math.BlockPos;
+import net.caffeinemc.mods.sodium.client.util.SectionPos;
 import org.joml.Vector3d;
 
 public final class Viewport {
@@ -31,7 +31,7 @@ public final class Viewport {
                 SectionPos.posToSectionCoord(position.z)
         );
 
-        this.blockCoords = BlockPos.containing(position.x, position.y, position.z);
+        this.blockCoords = new BlockPos(position.x, position.y, position.z);
     }
 
     public boolean isBoxVisible(int intOriginX, int intOriginY, int intOriginZ) {

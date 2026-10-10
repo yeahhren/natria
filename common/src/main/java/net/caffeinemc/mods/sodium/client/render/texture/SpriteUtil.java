@@ -1,6 +1,6 @@
 package net.caffeinemc.mods.sodium.client.render.texture;
 
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.render.texture.TextureAtlasSprite;
 import org.jspecify.annotations.Nullable;
 
 // Kept for mod compatibility, to be removed in next major release.

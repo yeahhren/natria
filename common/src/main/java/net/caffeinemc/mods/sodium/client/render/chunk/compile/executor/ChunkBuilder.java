@@ -1,15 +1,12 @@
 package net.caffeinemc.mods.sodium.client.render.chunk.compile.executor;
 
-import com.mojang.jtracy.TracyClient;
-import com.mojang.jtracy.Zone;
 import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.BuilderTaskOutput;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.ChunkBuildContext;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.tasks.ChunkBuilderTask;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexType;
-import net.minecraft.SharedConstants;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.util.Mth;
+import net.minecraft.client.world.ClientWorld;
+import net.caffeinemc.mods.sodium.client.util.Mth;
 import org.apache.commons.lang3.Validate;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -27,7 +24,7 @@ public class ChunkBuilder {
     private final AtomicInteger busyThreadCount = new AtomicInteger();
     private final ChunkBuildContext localContext;
 
-    public ChunkBuilder(ClientLevel level, ChunkVertexType vertexType) {
+    public ChunkBuilder(ClientWorld level, ChunkVertexType vertexType) {
         int count = getThreadCount();
 
         for (int i = 0; i < count; i++) {
@@ -186,8 +183,6 @@ public class ChunkBuilder {
 
                 ChunkBuilder.this.busyThreadCount.getAndIncrement();
 
-                Zone zone = TracyClient.beginZone(this.name, SharedConstants.IS_RUNNING_IN_IDE);
-
                 try {
                     job.execute(this.context);
                 } finally {
@@ -195,8 +190,6 @@ public class ChunkBuilder {
 
                     ChunkBuilder.this.busyThreadCount.decrementAndGet();
                 }
-
-                zone.close();
             }
         }
     }

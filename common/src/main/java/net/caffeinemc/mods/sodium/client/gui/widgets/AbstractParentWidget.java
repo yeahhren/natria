@@ -1,12 +1,12 @@
 package net.caffeinemc.mods.sodium.client.gui.widgets;
 
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
-import net.minecraft.client.gui.ComponentPath;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
-import net.minecraft.client.gui.components.events.ContainerEventHandler;
-import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.gui.navigation.FocusNavigationEvent;
+import net.caffeinemc.mods.sodium.client.gui.components.ComponentPath;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
+import net.caffeinemc.mods.sodium.client.gui.components.Renderable;
+import net.caffeinemc.mods.sodium.client.gui.components.events.ContainerEventHandler;
+import net.caffeinemc.mods.sodium.client.gui.components.events.GuiEventListener;
+import net.caffeinemc.mods.sodium.client.gui.components.FocusNavigationEvent;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 

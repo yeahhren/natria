@@ -1,6 +1,6 @@
 package net.caffeinemc.mods.sodium.client.render.chunk.region;
 
-import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import net.caffeinemc.mods.sodium.client.gpu.api.buffers.GpuBuffer;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
 import net.caffeinemc.mods.sodium.client.gpu.arena.ArenaAggregator;
 import net.caffeinemc.mods.sodium.client.gpu.arena.RegionAllocatorHandle;
@@ -16,9 +16,9 @@ import net.caffeinemc.mods.sodium.client.render.chunk.terrain.DefaultTerrainRend
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkMeshFormats;
 import net.caffeinemc.mods.sodium.client.util.MathUtil;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.core.SectionPos;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.client.render.texture.TextureAtlasSprite;
+import net.caffeinemc.mods.sodium.client.util.SectionPos;
+import net.minecraft.block.entity.BlockEntity;
 import org.apache.commons.lang3.Validate;
 import org.jetbrains.annotations.Nullable;
 

@@ -7,7 +7,7 @@ import net.caffeinemc.mods.sodium.client.render.chunk.tree.Forest;
 import net.caffeinemc.mods.sodium.client.render.chunk.tree.Tree;
 import net.caffeinemc.mods.sodium.client.render.viewport.CameraTransform;
 import net.caffeinemc.mods.sodium.client.render.viewport.Viewport;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.World;
 
 public class RayOcclusionSectionTree extends SectionTree implements OcclusionCuller.VisibilityTestingVisitor {
     private static final float SECTION_HALF_DIAGONAL = (float) Math.sqrt(8 * 8 * 3);
@@ -20,14 +20,14 @@ public class RayOcclusionSectionTree extends SectionTree implements OcclusionCul
 
     private final Forest<FlatTree> portalTree;
 
-    public RayOcclusionSectionTree(Viewport viewport, float buildDistance, int frame, CullType cullType, Level level) {
+    public RayOcclusionSectionTree(Viewport viewport, float buildDistance, int frame, CullType cullType, World level) {
         super(viewport, buildDistance, frame, cullType, level);
 
         this.transform = viewport.getTransform();
         this.portalTree = createPortalTree(this.baseOffsetX, this.baseOffsetY, this.baseOffsetZ, buildDistance, level);
 
-        this.minSection = level.getMinSectionY();
-        this.maxSection = level.getMaxSectionY();
+        this.minSection = 0;
+        this.maxSection = 15;
     }
 
     @Override
@@ -121,7 +121,7 @@ public class RayOcclusionSectionTree extends SectionTree implements OcclusionCul
         return this.portalTree.getPresence(x, y, z);
     }
 
-    private static Forest<FlatTree> createPortalTree(int baseOffsetX, int baseOffsetY, int baseOffsetZ, float buildDistance, Level level) {
+    private static Forest<FlatTree> createPortalTree(int baseOffsetX, int baseOffsetY, int baseOffsetZ, float buildDistance, World level) {
         if (BaseBiForest.checkApplicable(buildDistance, level)) {
             return new PortalBiForest(baseOffsetX, baseOffsetY, baseOffsetZ, buildDistance);
         }

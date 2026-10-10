@@ -1,13 +1,14 @@
 package net.caffeinemc.mods.sodium.client.model.light.data;
 
 import net.caffeinemc.mods.sodium.client.services.PlatformBlockAccess;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.world.level.BlockAndLightGetter;
-import net.minecraft.world.level.LightLayer;
-import net.minecraft.world.level.block.state.BlockState;
+import net.caffeinemc.mods.sodium.client.util.LightCoordsUtil;
+import net.caffeinemc.mods.sodium.client.world.LevelSlice;
+import net.minecraft.block.Block;
+import net.minecraft.block.SlabBlock;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.WorldView;
 
 /**
  * The light data cache is used to make accessing the light data and occlusion properties of blocks cheaper. The data
@@ -29,19 +30,19 @@ import net.minecraft.world.level.block.state.BlockState;
  * You can use the various static pack/unpack methods to extract these values in a usable format.
  */
 public abstract class LightDataAccess {
-    private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-    protected BlockAndTintGetter level;
+    private final BlockPos.Mutable pos = new BlockPos.Mutable();
+    protected WorldView level;
 
     public int get(int x, int y, int z, Direction d1, Direction d2) {
-        return this.get(x + d1.getStepX() + d2.getStepX(),
-                y + d1.getStepY() + d2.getStepY(),
-                z + d1.getStepZ() + d2.getStepZ());
+        return this.get(x + d1.getOffsetX() + d2.getOffsetX(),
+                y + d1.getOffsetY() + d2.getOffsetY(),
+                z + d1.getOffsetZ() + d2.getOffsetZ());
     }
 
     public int get(int x, int y, int z, Direction dir) {
-        return this.get(x + dir.getStepX(),
-                y + dir.getStepY(),
-                z + dir.getStepZ());
+        return this.get(x + dir.getOffsetX(),
+                y + dir.getOffsetY(),
+                z + dir.getOffsetZ());
     }
 
     public int get(BlockPos pos, Direction dir) {
@@ -60,14 +61,15 @@ public abstract class LightDataAccess {
 
     protected int compute(int x, int y, int z) {
         BlockPos pos = this.pos.set(x, y, z);
-        BlockAndTintGetter level = this.level;
+        WorldView level = this.level;
 
         BlockState state = level.getBlockState(pos);
+        Block block = state.getBlock();
 
-        boolean em = state.emissiveRendering();
-        boolean op = !state.isLightPermeable();
-        boolean fo = state.isSolidRender();
-        boolean fc = state.isCollisionShapeFullBlock(level, pos);
+        boolean em = false;
+        boolean op = !block.isTranslucent();
+        boolean fo = block.isSolidRender();
+        boolean fc = block.isCube();
 
         int lu = PlatformBlockAccess.getInstance().getLightEmission(state, level, pos);
 
@@ -78,19 +80,37 @@ public abstract class LightDataAccess {
             bl = 0;
             sl = 0;
         } else {
-            if (em) {
-                bl = level.getBrightness(LightLayer.BLOCK, pos);
-                sl = level.getBrightness(LightLayer.SKY, pos);
-            } else {
-                int light = LightCoordsUtil.getLightCoords(LightCoordsUtil.BrightnessGetter.DEFAULT, level, state, pos);
-                bl = LightCoordsUtil.block(light);
-                sl = LightCoordsUtil.sky(light);
+            int light = getLightColor(level, block, x, y, z, lu);
+            bl = LightCoordsUtil.block(light);
+            sl = LightCoordsUtil.sky(light);
+        }
+
+        float ao = block.getAmbientOcclusionLight();
+
+        return packFC(fc) | packFO(fo) | packOP(op) | packEM(em) | packAO(ao) | packLU(lu) | packSL(sl) | packBL(bl);
+    }
+
+    private int getLightColor(WorldView level, Block block, int x, int y, int z, int luminance) {
+        int light;
+
+        if (level instanceof LevelSlice slice) {
+            light = slice.getLightColor(x, y, z, luminance);
+
+            if (light == 0 && block instanceof SlabBlock) {
+                Block below = slice.getBlockState(x, y - 1, z).getBlock();
+                light = slice.getLightColor(x, y - 1, z, below.getLight());
+            }
+        } else {
+            BlockPos pos = this.pos.set(x, y, z);
+            light = level.getLightColor(pos, luminance);
+
+            if (light == 0 && block instanceof SlabBlock) {
+                BlockPos below = this.pos.set(x, y - 1, z);
+                light = level.getLightColor(below, level.getBlockState(below).getBlock().getLight());
             }
         }
 
-        float ao = state.getShadeBrightness(level, pos);
-
-        return packFC(fc) | packFO(fo) | packOP(op) | packEM(em) | packAO(ao) | packLU(lu) | packSL(sl) | packBL(bl);
+        return light;
     }
 
     public static int packBL(int blockLight) {
@@ -163,7 +183,7 @@ public abstract class LightDataAccess {
      * Computes the combined lightmap using block light, sky light, and luminance values.
      *
      * <p>This method's logic is equivalent to
-     * {@link LightCoordsUtil#getLightCoords(BlockAndLightGetter, BlockPos)}, but without the
+     * {@code Block#getLightColor(WorldView, BlockPos)}, but without the
      * emissive check.
      */
     public static int getLightmap(int word) {
@@ -175,7 +195,7 @@ public abstract class LightDataAccess {
      * the {@link LightCoordsUtil#FULL_BRIGHT fullbright lightmap} if emissive.
      *
      * <p>This method's logic is equivalent to
-     * {@link LightCoordsUtil#getLightCoords(BlockAndLightGetter, BlockPos)}.
+     * {@code Block#getLightColor(WorldView, BlockPos)}.
      */
     public static int getEmissiveLightmap(int word) {
         if (unpackEM(word)) {
@@ -185,7 +205,7 @@ public abstract class LightDataAccess {
         }
     }
 
-    public BlockAndTintGetter getLevel() {
+    public WorldView getLevel() {
         return this.level;
     }
 }

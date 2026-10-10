@@ -6,7 +6,7 @@ import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFacing;
 import net.caffeinemc.mods.sodium.client.util.MathUtil;
 import net.caffeinemc.mods.sodium.client.util.interval_tree.DoubleInterval;
 import net.caffeinemc.mods.sodium.client.util.interval_tree.Interval.Bounded;
-import net.minecraft.core.SectionPos;
+import net.caffeinemc.mods.sodium.client.util.SectionPos;
 import org.joml.Vector3fc;
 
 import java.util.Arrays;

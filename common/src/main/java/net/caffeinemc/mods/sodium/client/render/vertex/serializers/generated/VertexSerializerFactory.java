@@ -1,6 +1,7 @@
 package net.caffeinemc.mods.sodium.client.render.vertex.serializers.generated;
 
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import net.minecraft.client.render.vertex.VertexFormat;
+import net.minecraft.client.render.vertex.VertexFormatElement;
 import net.caffeinemc.mods.sodium.api.memory.MemoryIntrinsics;
 import net.caffeinemc.mods.sodium.api.vertex.serializer.VertexSerializer;
 import org.objectweb.asm.*;
@@ -172,15 +173,21 @@ public class VertexSerializerFactory {
         for (var elementIndex = 0; elementIndex < dstVertexFormat.getElements().size(); elementIndex++) {
             var elementType = dstVertexFormat.getElements().get(elementIndex);
 
+            if (elementType.getUsage() == VertexFormatElement.Usage.PADDING) {
+                continue;
+            }
+
+            var srcElementIndex = srcVertexFormat.getElements().indexOf(elementType);
+
             // If the destination format has the element, then the source format needs to have it as well
-            if (!srcVertexFormat.contains(elementType.name())) {
+            if (srcElementIndex < 0) {
                 throw new RuntimeException("Source format is missing element %s as required by destination format".formatted(elementType));
             }
 
-            var srcOffset = srcVertexFormat.getElement(elementType.name()).offset();
-            var dstOffset = elementType.offset();
+            var srcOffset = srcVertexFormat.getOffset(srcElementIndex);
+            var dstOffset = dstVertexFormat.getOffset(elementIndex);
 
-            ops.add(new MemoryTransfer(srcOffset, dstOffset, elementType.format().blockSize()));
+            ops.add(new MemoryTransfer(srcOffset, dstOffset, elementType.getByteSize()));
         }
 
         return mergeAdjacentMemoryTransfers(ops);

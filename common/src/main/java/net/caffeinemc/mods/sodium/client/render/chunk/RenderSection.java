@@ -11,7 +11,7 @@ import net.caffeinemc.mods.sodium.client.render.chunk.occlusion.GraphDirection;
 import net.caffeinemc.mods.sodium.client.render.chunk.occlusion.GraphDirectionSet;
 import net.caffeinemc.mods.sodium.client.render.chunk.region.RenderRegion;
 import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.data.TranslucentData;
-import net.minecraft.core.SectionPos;
+import net.caffeinemc.mods.sodium.client.util.SectionPos;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 

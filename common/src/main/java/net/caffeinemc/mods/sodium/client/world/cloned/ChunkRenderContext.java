@@ -1,7 +1,7 @@
 package net.caffeinemc.mods.sodium.client.world.cloned;
 
-import net.minecraft.core.SectionPos;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.caffeinemc.mods.sodium.client.util.BoundingBox;
+import net.caffeinemc.mods.sodium.client.util.SectionPos;
 
 import java.util.List;
 

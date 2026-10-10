@@ -15,7 +15,8 @@ import net.caffeinemc.mods.sodium.client.config.value.DynamicValue;
 import net.caffeinemc.mods.sodium.client.console.Console;
 import net.caffeinemc.mods.sodium.client.console.message.MessageLevel;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.render.texture.TextureAtlas;
+import net.minecraft.resource.Identifier;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -393,27 +394,31 @@ public class Config implements ConfigState {
 
     public static void onRendererUpdate() {
         var client = Minecraft.getInstance();
-        if (client.level != null) {
-            client.levelRenderer.clearVisibleSections();
+        if (client.world != null) {
+            client.worldRenderer.onViewChanged();
         }
     }
 
     public static void onRendererReload() {
         var client = Minecraft.getInstance();
-        if (client.level != null) {
-            client.levelExtractor.allChanged();
+        if (client.world != null) {
+            client.worldRenderer.reload();
         }
     }
 
     public static void onAssetReload() {
         var client = Minecraft.getInstance();
-        client.updateMaxMipLevel(client.options.mipmapLevels().get());
-        client.delayTextureReload();
+        client.getBlocksAtlas().setMaxMipLevel(client.options.mipmapLevels);
+        client.getTextureManager().bind(TextureAtlas.BLOCKS_LOCATION);
+        client.getBlocksAtlas().setFilter(false, client.options.mipmapLevels > 0);
+        client.submitResourceReload();
     }
 
     public static void onVideoModeReload() {
         var client = Minecraft.getInstance();
-        client.getWindow().changeFullscreenVideoMode();
+        if (client.isFullscreen() != client.options.fullscreen) {
+            client.toggleFullscreen();
+        }
     }
 
     public static void onGameNeedsRestart() {

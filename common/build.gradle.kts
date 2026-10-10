@@ -2,7 +2,8 @@ plugins {
     id("multiloader-base")
     id("java-library")
 
-    id("net.fabricmc.fabric-loom") version ("1.18.2")
+    id("fabric-loom") version ("1.18-SNAPSHOT")
+    id("ploceus") version ("1.18-SNAPSHOT")
 }
 
 base {
@@ -46,6 +47,17 @@ repositories {
 
 dependencies {
     minecraft("com.mojang:minecraft:${BuildConfig.MINECRAFT_VERSION}")
+    mappings(ploceus.featherMappings(BuildConfig.FEATHER_BUILD))
+
+    modCompileOnly("pl.tomgirl:pylon:${BuildConfig.PYLON_VERSION}")
+
+    compileOnly("org.lwjgl:lwjgl:3.4.3")
+    compileOnly("org.lwjgl:lwjgl-opengl:3.4.3")
+    compileOnly("org.lwjgl:lwjgl-sdl:3.4.3")
+    compileOnly("it.unimi.dsi:fastutil:8.5.15")
+    compileOnly("org.joml:joml:1.10.8")
+    compileOnly("org.slf4j:slf4j-api:2.0.17")
+    compileOnly("org.jspecify:jspecify:1.0.0")
 
     compileOnly("io.github.llamalad7:mixinextras-common:0.5.0")
     annotationProcessor("io.github.llamalad7:mixinextras-common:0.5.0")
@@ -129,3 +141,6 @@ exportSourceSet("commonBoot", sourceSets["boot"])
 exportSourceSet("commonDesktop", sourceSets["desktop"])
 
 tasks.jar { enabled = false }
+
+tasks.named("remapJar") { enabled = false }
+tasks.named("remapSourcesJar") { enabled = false }

@@ -1,6 +1,6 @@
 package net.caffeinemc.mods.sodium.client.gpu.arena;
 
-import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import net.caffeinemc.mods.sodium.client.gpu.api.buffers.GpuBuffer;
 
 import java.util.ArrayList;
 import java.util.Collection;

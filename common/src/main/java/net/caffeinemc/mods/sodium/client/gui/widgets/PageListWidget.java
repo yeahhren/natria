@@ -1,6 +1,6 @@
 package net.caffeinemc.mods.sodium.client.gui.widgets;
 
-import com.mojang.blaze3d.platform.cursor.CursorTypes;
+import net.caffeinemc.mods.sodium.client.gui.cursor.CursorTypes;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceMap;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
 import net.caffeinemc.mods.sodium.client.config.ConfigManager;
@@ -15,9 +15,10 @@ import net.caffeinemc.mods.sodium.client.gui.VideoSettingsScreen;
 import net.caffeinemc.mods.sodium.client.gui.options.control.AbstractScrollable;
 import net.caffeinemc.mods.sodium.client.gui.options.control.ExternalButtonControl;
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
+import net.minecraft.text.Text;
+import net.minecraft.text.LiteralText;
+import net.minecraft.resource.Identifier;
 import org.jspecify.annotations.NonNull;
 
 public class PageListWidget extends AbstractScrollable {
@@ -125,11 +126,11 @@ public class PageListWidget extends AbstractScrollable {
     }
 
     private abstract class EntryWidget extends CenteredFlatWidget {
-        EntryWidget(Dim2i dim, Component label, boolean isSelectable, ColorTheme theme) {
+        EntryWidget(Dim2i dim, Text label, boolean isSelectable, ColorTheme theme) {
             super(dim, label, isSelectable, theme);
         }
 
-        EntryWidget(Dim2i dim, Component label, Component subtitle, boolean isSelectable, ColorTheme theme) {
+        EntryWidget(Dim2i dim, Text label, Text subtitle, boolean isSelectable, ColorTheme theme) {
             super(dim, label, subtitle, isSelectable, theme);
         }
 
@@ -144,11 +145,11 @@ public class PageListWidget extends AbstractScrollable {
     }
 
     private abstract class ClickableEntryWidget extends EntryWidget {
-        ClickableEntryWidget(Dim2i dim, Component label, boolean isSelectable, ColorTheme theme) {
+        ClickableEntryWidget(Dim2i dim, Text label, boolean isSelectable, ColorTheme theme) {
             super(dim, label, isSelectable, theme);
         }
 
-        ClickableEntryWidget(Dim2i dim, Component label, Component subtitle, boolean isSelectable, ColorTheme theme) {
+        ClickableEntryWidget(Dim2i dim, Text label, Text subtitle, boolean isSelectable, ColorTheme theme) {
             super(dim, label, subtitle, isSelectable, theme);
         }
 
@@ -168,7 +169,7 @@ public class PageListWidget extends AbstractScrollable {
         private final boolean iconMonochrome;
 
         HeaderEntryWidget(Dim2i dim, ModOptions modOptions, ColorTheme theme) {
-            super(dim, Component.literal(modOptions.name()), Component.literal(modOptions.version()), false, theme);
+            super(dim, new LiteralText(modOptions.name()), new LiteralText(modOptions.version()), false, theme);
             this.modOptions = modOptions;
             this.icon = modOptions.icon();
             this.iconMonochrome = modOptions.iconMonochrome();
@@ -204,7 +205,7 @@ public class PageListWidget extends AbstractScrollable {
         final P page;
         final int scrollTargetStart;
 
-        PageEntryWidget(Dim2i dim, P page, Component label, ColorTheme theme, int scrollTargetStart) {
+        PageEntryWidget(Dim2i dim, P page, Text label, ColorTheme theme, int scrollTargetStart) {
             super(dim, label, true, theme);
             this.page = page;
             this.scrollTargetStart = scrollTargetStart;
@@ -230,7 +231,7 @@ public class PageListWidget extends AbstractScrollable {
 
     private class ExternalPageEntryWidget extends PageEntryWidget<ExternalPage> {
         ExternalPageEntryWidget(Dim2i dim, ExternalPage page, ColorTheme theme, int scrollTargetStart) {
-            super(dim, page, Component.literal(ExternalButtonControl.EXTERNAL_PAGE_PREFIX).append(page.name()), theme, scrollTargetStart);
+            super(dim, page, new LiteralText(ExternalButtonControl.EXTERNAL_PAGE_PREFIX).append(page.name()), theme, scrollTargetStart);
         }
 
         @Override

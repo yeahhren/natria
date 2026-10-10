@@ -1,7 +1,6 @@
 package net.caffeinemc.mods.sodium.client.compatibility.checks;
 
 import com.sun.jna.Platform;
-import com.sun.jna.platform.win32.Kernel32Util;
 import net.caffeinemc.mods.sodium.client.platform.MessageBox;
 import net.caffeinemc.mods.sodium.client.platform.windows.WindowsFileVersion;
 import net.caffeinemc.mods.sodium.client.platform.windows.api.Kernel32;
@@ -69,11 +68,14 @@ public class ModuleScanner {
             return List.of();
         }
 
-        var pid = com.sun.jna.platform.win32.Kernel32.INSTANCE.GetCurrentProcessId();
         var modules = new ArrayList<String>();
 
-        for (var module : Kernel32Util.getModules(pid)) {
-            modules.add(module.szModule());
+        for (String[] names : new String[][] { RTSS_HOOKS_MODULE_NAMES, ASUS_GPU_TWEAK_MODULE_NAMES }) {
+            for (String name : names) {
+                if (Kernel32.getModuleHandleByName(name) != 0L) {
+                    modules.add(name);
+                }
+            }
         }
 
         return Collections.unmodifiableList(modules);

@@ -21,14 +21,12 @@ import net.caffeinemc.mods.sodium.client.model.quad.BakedQuadView;
 import net.caffeinemc.mods.sodium.client.render.helper.ListStorage;
 import net.caffeinemc.mods.sodium.client.render.helper.TextureHelper;
 import net.caffeinemc.mods.sodium.client.render.texture.SodiumSpriteFinder;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
-import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
-import net.minecraft.client.renderer.item.ItemStackRenderState;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.core.Direction;
-import net.minecraft.util.TriState;
+import net.minecraft.client.render.model.block.BakedModel;
+import net.minecraft.client.render.block.BlockLayer;
+import net.minecraft.client.render.texture.TextureAtlasSprite;
+import net.minecraft.client.render.model.block.BakedQuad;
+import net.minecraft.util.math.Direction;
+import net.caffeinemc.mods.sodium.client.util.TriState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -51,10 +49,10 @@ public abstract class MutableQuadViewImpl extends QuadViewImpl implements ListSt
     @Nullable
     private TextureAtlasSprite cachedSprite;
 
-    private List<BlockStateModelPart> cachedList;
+    private List<BakedModel> cachedList;
 
     @Override
-    public List<BlockStateModelPart> clearAndGet() {
+    public List<BakedModel> clearAndGet() {
         if (this.cachedList == null) {
             this.cachedList = new ArrayList<>();
             return this.cachedList;
@@ -83,14 +81,11 @@ public abstract class MutableQuadViewImpl extends QuadViewImpl implements ListSt
         quad.setColor(2, -1);
         quad.setColor(3, -1);
         quad.setCullFace(null);
-        quad.setRenderType(ChunkSectionLayer.CUTOUT);
-        quad.setItemRenderType(ItemRenderType.DEFAULT.renderType);
-        quad.setItemGlintRenderType(ItemGlintRenderType.DEFAULT.renderType);
-        quad.setItemGlintSpecialRenderType(ItemGlintSpecialRenderType.DEFAULT.renderType);
+        quad.setRenderType(null);
         quad.setShadeDirectionOverride(null);
         quad.setQuadAtlas(SodiumQuadAtlas.BLOCK);
         quad.setAmbientOcclusion(TriState.DEFAULT);
-        quad.setGlint(null);
+        quad.setDiffuseShade(true);
         quad.setTintIndex(-1);
     }
 
@@ -200,7 +195,7 @@ public abstract class MutableQuadViewImpl extends QuadViewImpl implements ListSt
         return this;
     }
 
-    public MutableQuadViewImpl setRenderType(@Nullable ChunkSectionLayer renderLayer) {
+    public MutableQuadViewImpl setRenderType(@Nullable BlockLayer renderLayer) {
         this.data[this.baseIndex + HEADER_BITS] = EncodingFormat.chunkLayer(this.data[this.baseIndex + HEADER_BITS], renderLayer);
         return this;
     }
@@ -221,8 +216,8 @@ public abstract class MutableQuadViewImpl extends QuadViewImpl implements ListSt
         return this;
     }
 
-    public MutableQuadViewImpl setGlint(@Nullable ItemStackRenderState.FoilType glint) {
-        this.data[this.baseIndex + HEADER_BITS] = EncodingFormat.foilType(this.data[this.baseIndex + HEADER_BITS], glint);
+    public MutableQuadViewImpl setDiffuseShade(boolean shade) {
+        this.data[this.baseIndex + HEADER_BITS] = EncodingFormat.diffuseShade(this.data[this.baseIndex + HEADER_BITS], shade);
         return this;
     }
 
@@ -285,32 +280,28 @@ public abstract class MutableQuadViewImpl extends QuadViewImpl implements ListSt
     }
 
     public final MutableQuadViewImpl fromBakedQuad(BakedQuad quad) {
-        this.fromVanillaInternal(((BakedQuadView) (Object) quad));
-        this.setNominalFace(quad.direction());
-        this.setShadeDirectionOverride(quad.materialInfo().shadeDirectionOverride());
-        this.setTintIndex(quad.materialInfo().tintIndex());
-        this.setAmbientOcclusion(((BakedQuadView) (Object) quad).hasAO() ? TriState.DEFAULT : TriState.FALSE); // TODO: TRUE, or DEFAULT?
-        this.setItemRenderType(quad.materialInfo().itemRenderType());
-        this.setRenderType(quad.materialInfo().layer());
-        this.setAnimated(quad.materialInfo().sprite().contents().isAnimated());
-        this.setEmissive(quad.materialInfo().lightEmission() == 15);
+        this.fromVanillaInternal(((BakedQuadView) quad));
+        this.setNominalFace(quad.getFace());
+        this.setShadeDirectionOverride(null);
+        this.setTintIndex(quad.getTintIndex());
+        this.setAmbientOcclusion(((BakedQuadView) quad).hasAO() ? TriState.DEFAULT : TriState.FALSE); // TODO: TRUE, or DEFAULT?
+        this.setDiffuseShade(((BakedQuadView) quad).hasShade());
+        this.setEmissive(((BakedQuadView) quad).getLightEmission() == 15);
 
         // Copy geometry cached inside the quad
-        BakedQuadView bakedView = (BakedQuadView) (Object) quad;
+        BakedQuadView bakedView = (BakedQuadView) quad;
         NormI8.unpack(bakedView.getFaceNormal(), this.faceNormal);
         this.data[this.baseIndex + HEADER_FACE_NORMAL] = EncodingFormat.normalFace(bakedView.getFaceNormal(), bakedView.getNormalFace());
         int headerBits = EncodingFormat.lightFace(this.data[this.baseIndex + HEADER_BITS], bakedView.getLightFace());
         this.data[this.baseIndex + HEADER_BITS] = EncodingFormat.geometryFlags(headerBits, bakedView.getFlags());
         this.isGeometryInvalid = false;
 
-        SodiumQuadAtlas atlas = SodiumQuadAtlas.of(quad.materialInfo().sprite().atlasLocation());
+        this.setQuadAtlas(SodiumQuadAtlas.BLOCK);
 
-        if (atlas == null) {
-            atlas = SodiumQuadAtlas.BLOCK;
-        }
+        TextureAtlasSprite sprite = bakedView.getSprite();
+        this.setAnimated(sprite != null && sprite.isAnimated());
+        this.cachedSprite(sprite);
 
-        this.setQuadAtlas(atlas);
-        this.cachedSprite(quad.materialInfo().sprite());
         return this;
     }
 
@@ -323,36 +314,6 @@ public abstract class MutableQuadViewImpl extends QuadViewImpl implements ListSt
     public MutableQuadViewImpl translate(float x, float y, float z) {
         for (int i = 0; i < 4; i++) {
             this.setPos(i, this.getX(i) + x, this.getY(i) + y, this.getZ(i) + z);
-        }
-
-        return this;
-    }
-
-    public MutableQuadViewImpl setItemRenderType(RenderType renderType) {
-        ItemRenderType enumValue = ItemRenderType.RENDER_TYPE_2_ENUM.get(renderType);
-
-        if (enumValue != null) {
-            this.data[this.baseIndex + HEADER_BITS] = EncodingFormat.itemRenderType(this.data[this.baseIndex + HEADER_BITS], enumValue);
-        }
-
-        return this;
-    }
-
-    public MutableQuadViewImpl setItemGlintRenderType(RenderType renderType) {
-        ItemGlintRenderType enumValue = ItemGlintRenderType.RENDER_TYPE_TO_ENUM.get(renderType);
-
-        if (enumValue != null) {
-            data[baseIndex + HEADER_BITS] = EncodingFormat.itemGlintRenderType(data[baseIndex + HEADER_BITS], enumValue);
-        }
-
-        return this;
-    }
-
-    public MutableQuadViewImpl setItemGlintSpecialRenderType(RenderType renderType) {
-        ItemGlintSpecialRenderType enumValue = ItemGlintSpecialRenderType.RENDER_TYPE_TO_ENUM.get(renderType);
-
-        if (enumValue != null) {
-            data[baseIndex + HEADER_BITS] = EncodingFormat.itemGlintSpecialRenderType(data[baseIndex + HEADER_BITS], enumValue);
         }
 
         return this;

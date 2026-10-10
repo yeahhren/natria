@@ -2,8 +2,8 @@ package net.caffeinemc.mods.sodium.client.model.quad.properties;
 
 import net.caffeinemc.mods.sodium.api.util.NormI8;
 import net.caffeinemc.mods.sodium.client.util.DirectionUtil;
-import net.minecraft.core.Direction;
-import net.minecraft.util.Mth;
+import net.minecraft.util.math.Direction;
+import net.caffeinemc.mods.sodium.client.util.Mth;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
@@ -103,9 +103,21 @@ public enum ModelQuadFacing {
         return PACKED_ALIGNED_NORMALS[this.ordinal()];
     }
 
+    private static final Vector3fc[] DIRECTION_STEPS = createDirectionSteps();
+
+    private static Vector3fc[] createDirectionSteps() {
+        Vector3fc[] steps = new Vector3fc[DirectionUtil.ALL_DIRECTIONS.length];
+
+        for (Direction face : DirectionUtil.ALL_DIRECTIONS) {
+            steps[face.ordinal()] = new Vector3f(face.getOffsetX(), face.getOffsetY(), face.getOffsetZ());
+        }
+
+        return steps;
+    }
+
     public static ModelQuadFacing fromNormal(Vector3fc normal) {
         for (Direction face : DirectionUtil.ALL_DIRECTIONS) {
-            var step = face.step();
+            var step = DIRECTION_STEPS[face.ordinal()];
             if (step.equals(normal, Mth.EPSILON)) {
                 return ModelQuadFacing.fromDirection(face);
             }
@@ -117,7 +129,7 @@ public enum ModelQuadFacing {
 
     public static ModelQuadFacing fromNormal(float x, float y, float z) {
         for (Direction face : DirectionUtil.ALL_DIRECTIONS) {
-            var step = face.step();
+            var step = DIRECTION_STEPS[face.ordinal()];
             if (Mth.equal(x, step.x()) && Mth.equal(y, step.y()) && Mth.equal(z, step.z())) {
                 return ModelQuadFacing.fromDirection(face);
             }

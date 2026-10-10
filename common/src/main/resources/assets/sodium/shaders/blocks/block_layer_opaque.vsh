@@ -4,6 +4,7 @@
 #include <sodium:globals.glsl>
 #include <sodium:fog.glsl>
 #include <sodium:chunk_vertex.glsl>
+#include <sodium:chunk_material.glsl>
 
 layout(location = 0) out vec4 v_Color;
 layout(location = 1) out vec2 v_TexCoord;
@@ -12,6 +13,8 @@ layout(location = 1) out vec2 v_TexCoord;
 layout(location = 2) out vec2 v_FragDistance;
 layout(location = 3) out float fadeFactor;
 #endif
+
+layout(location = 4) out float v_MipFactor;
 
 uniform isamplerBuffer u_SectionTimeInfo;
 
@@ -46,9 +49,10 @@ void main() {
     // Transform the chunk-local vertex position into world model space
     vec3 translation = u_RegionOffset + _get_draw_translation(_draw_id);
     vec3 position = _vert_position + translation;
+    vec4 viewPosition = u_ModelViewMatrix * vec4(position, 1.0);
 
 #ifdef USE_FOG
-    v_FragDistance = getFragDistance(position);
+    v_FragDistance = getFragDistance(position, viewPosition.xyz);
 
     int chunkId = int(_draw_id);
     int chunkFade = texelFetch(u_SectionTimeInfo, int((u_RegionID * 256u) + uint(chunkId))).r;
@@ -59,7 +63,7 @@ void main() {
 #endif
 
     // Transform the vertex position into model-view-projection space
-    gl_Position = u_ProjectionMatrix * u_ModelViewMatrix * vec4(position, 1.0);
+    gl_Position = u_ProjectionMatrix * viewPosition;
 
     // Add the light color to the vertex color, and pass the texture coordinates to the fragment shader
 #ifndef OIT_ALPHA_ONLY
@@ -68,5 +72,6 @@ void main() {
     v_Color = _vert_color;
 #endif
 
+    v_MipFactor = _material_use_mips(_material_params) ? 1.0 : 0.0;
     v_TexCoord = (_vert_tex_diffuse_coord_bias * u_TexCoordShrink) + _vert_tex_diffuse_coord; // FMA for precision
 }

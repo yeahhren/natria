@@ -6,7 +6,7 @@ import net.caffeinemc.mods.sodium.api.config.structure.OptionGroupBuilder;
 import net.caffeinemc.mods.sodium.api.config.structure.OptionPageBuilder;
 import net.caffeinemc.mods.sodium.client.config.structure.OptionGroup;
 import net.caffeinemc.mods.sodium.client.config.structure.OptionPage;
-import net.minecraft.network.chat.Component;
+import net.minecraft.text.Text;
 import org.apache.commons.lang3.Validate;
 
 import java.util.ArrayList;
@@ -51,7 +51,7 @@ class OptionPageBuilderImpl extends PageBuilderImpl implements OptionPageBuilder
     }
 
     @Override
-    public OptionPageBuilderImpl setName(Component name) {
+    public OptionPageBuilderImpl setName(Text name) {
         super.setName(name);
         return this;
     }

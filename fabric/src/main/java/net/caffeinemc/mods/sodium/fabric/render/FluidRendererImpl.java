@@ -14,75 +14,60 @@ import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.Transl
 import net.caffeinemc.mods.sodium.client.render.helper.ColorHelper;
 import net.caffeinemc.mods.sodium.client.services.FluidRendererFactory;
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
+import net.caffeinemc.mods.sodium.client.world.biome.ColorResolver;
+import net.fabricmc.fabric.api.client.render.fluid.v1.FluidModel;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRendering;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.color.block.BlockTintSource;
-import net.minecraft.client.renderer.BiomeColors;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.client.renderer.block.FluidStateModelSet;
-import net.minecraft.core.BlockPos;
-import net.minecraft.tags.FluidTags;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.material.Fluids;
+import net.fabricmc.fabric.impl.client.rendering.fluid.FluidRenderingRegistryImpl;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.client.render.texture.TextureAtlasSprite;
+import net.minecraft.client.render.vertex.BufferBuilder;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldView;
 import org.jspecify.annotations.Nullable;
 
 public class FluidRendererImpl extends FluidRenderer {
     private final ColorProviderRegistry colorProviderRegistry;
     private final DefaultFluidRenderer defaultRenderer;
     private final DefaultRenderContext defaultContext;
-    private final FluidStateModelSet fluidStates;
-    private final net.minecraft.client.renderer.block.FluidRenderer fluidRenderer;
 
     public FluidRendererImpl(ColorProviderRegistry colorProviderRegistry, LightPipelineProvider lighters) {
         this.colorProviderRegistry = colorProviderRegistry;
         this.defaultRenderer = new DefaultFluidRenderer(lighters);
         this.defaultContext = new DefaultRenderContext();
-        this.fluidStates = Minecraft.getInstance().getModelManager().getFluidStateModelSet();
-        this.fluidRenderer = new net.minecraft.client.renderer.block.FluidRenderer(this.fluidStates);
     }
 
-    public void render(LevelSlice level, BlockState blockState, FluidState fluidState, BlockPos blockPos, BlockPos offset, TranslucentGeometryCollector collector, ChunkBuildBuffers buffers) {
-        var material = DefaultMaterials.forChunkLayer(this.fluidStates.get(fluidState).layer());
+    @Override
+    public void render(LevelSlice level, BlockState blockState, BlockState fluidState, BlockPos blockPos, BlockPos offset, TranslucentGeometryCollector collector, ChunkBuildBuffers buffers) {
+        Block fluid = fluidState.getBlock();
+        var material = DefaultMaterials.forChunkLayer(fluid.getRenderLayer());
         var meshBuilder = buffers.get(material);
 
-        FluidRenderHandler handler = FluidRenderingRegistry.get(fluidState.getType());
-        boolean hasModOverride = FluidRenderingRegistry.getOverride(fluidState.getType()) != null;
+        FluidRenderHandler handler = FluidRenderingRegistry.getOverride(fluid);
+        boolean hasModOverride = handler != null;
 
-        // Match the vanilla FluidRenderer's behavior if the handler is null
-        if (handler == null) {
-            boolean isLava = fluidState.is(FluidTags.LAVA);
-            handler = FluidRenderingRegistry.get(isLava ? Fluids.LAVA : Fluids.WATER);
-        }
-
-        // Invoking FluidRenderHandler#renderFluid can invoke vanilla FluidRenderer#render.
-        //
-        // Sodium cannot let vanilla FluidRenderer#render run (during the invocation of FluidRenderHandler#renderFluid)
-        // for two reasons.
-        // 1. It is the hot path and vanilla FluidRenderer#render is not very fast.
-        // 2. Fabric API's mixins to FluidRenderer#render expect it to be initially called from the chunk rebuild task,
-        // not from inside FluidRenderHandler#renderFluid. Not upholding this assumption will result in all custom
-        // geometry to be buffered twice.
-        //
-        // The default implementation of FluidRenderHandler#renderFluid invokes vanilla FluidRenderer#render, but
-        // Fabric API does not support invoking vanilla FluidRenderer#render from FluidRenderHandler#renderFluid
-        // directly, and it does not support calling the default implementation of FluidRenderHandler#renderFluid (super)
-        // more than once. Because of this, the parameters to vanilla FluidRenderer#render will be the same as those
-        // initially passed to FluidRenderHandler#renderFluid, so they can be ignored.
-        //
-        // Due to all the above, Sodium injects into head of vanilla FluidRenderer#render before Fabric API and cancels
-        // the call if it was invoked from inside FluidRenderHandler#renderFluid. The injector ends up calling
-        // DefaultFluidRenderer#render, which emulates what vanilla FluidRenderer#render does, but is more efficient.
-        // To allow invoking this method from the injector, where there is no local Sodium context, the renderer and
-        // parameters are bundled into a DefaultRenderContext which is stored in a ThreadLocal.
-
-        this.defaultContext.setUp(this.colorProviderRegistry, this.defaultRenderer, level, blockState, fluidState, blockPos, offset, collector, meshBuilder, material, handler, hasModOverride, this.fluidStates);
+        this.defaultContext.setUp(this.colorProviderRegistry, this.defaultRenderer, level, blockState, fluidState, blockPos, offset, collector, meshBuilder, material, hasModOverride);
 
         try {
-            FluidRendering.render(this.fluidRenderer, handler, level, blockPos, i -> meshBuilder.asFallbackVertexConsumer(DefaultMaterials.forChunkLayer(i), collector), blockState, fluidState, this.defaultContext);
+            if (!hasModOverride) {
+                this.defaultContext.renderDirect();
+                return;
+            }
+
+            int originX = blockPos.getX() - offset.getX();
+            int originY = blockPos.getY() - offset.getY();
+            int originZ = blockPos.getZ() - offset.getZ();
+
+            BufferBuilder output = meshBuilder.asFallbackVertexConsumer(material, collector, originX, originY, originZ);
+
+            try {
+                FluidRendering.render(handler, level, blockPos, output, blockState, this.defaultContext);
+            } finally {
+                meshBuilder.flushFallbackVertexConsumer();
+            }
         } finally {
             this.defaultContext.clear();
         }
@@ -92,18 +77,16 @@ public class FluidRendererImpl extends FluidRenderer {
         private DefaultFluidRenderer renderer;
         private LevelSlice level;
         private BlockState blockState;
-        private FluidState fluidState;
+        private BlockState fluidState;
         private BlockPos blockPos;
         private BlockPos offset;
         private TranslucentGeometryCollector collector;
         private ChunkModelBuilder meshBuilder;
         private Material material;
-        private FluidRenderHandler handler;
         private ColorProviderRegistry colorProviderRegistry;
         private boolean hasModOverride;
-        private FluidStateModelSet modelSet;
 
-        public void setUp(ColorProviderRegistry colorProviderRegistry, DefaultFluidRenderer renderer, LevelSlice level, BlockState blockState, FluidState fluidState, BlockPos blockPos, BlockPos offset, TranslucentGeometryCollector collector, ChunkModelBuilder meshBuilder, Material material, FluidRenderHandler handler, boolean hasModOverride, FluidStateModelSet modelSet) {
+        public void setUp(ColorProviderRegistry colorProviderRegistry, DefaultFluidRenderer renderer, LevelSlice level, BlockState blockState, BlockState fluidState, BlockPos blockPos, BlockPos offset, TranslucentGeometryCollector collector, ChunkModelBuilder meshBuilder, Material material, boolean hasModOverride) {
             this.colorProviderRegistry = colorProviderRegistry;
             this.renderer = renderer;
             this.level = level;
@@ -114,9 +97,7 @@ public class FluidRendererImpl extends FluidRenderer {
             this.collector = collector;
             this.meshBuilder = meshBuilder;
             this.material = material;
-            this.handler = handler;
             this.hasModOverride = hasModOverride;
-            this.modelSet = modelSet;
         }
 
         public void clear() {
@@ -129,25 +110,46 @@ public class FluidRendererImpl extends FluidRenderer {
             this.collector = null;
             this.meshBuilder = null;
             this.material = null;
-            this.handler = null;
             this.hasModOverride = false;
         }
 
-        public ColorProvider<FluidState> getColorProvider(Fluid fluid, @Nullable BlockTintSource blockTintSource) {
-            var override = this.colorProviderRegistry.getColorProvider(fluid);
+        @Nullable
+        public ColorProvider<BlockState> getColorProvider(Block fluid, @Nullable FluidModel model) {
+            var override = this.colorProviderRegistry.getFluidColorProvider(fluid);
 
-            if (this.hasModOverride && override != null) {
+            if (override != null && (!this.hasModOverride || model == null || model.tintSource() == FluidRenderingRegistryImpl.WATER_TINT)) {
                 return override;
             }
 
-            return FabricColorProviders.adapt(blockTintSource);
+            if (model == null) {
+                return null;
+            }
+
+            return FabricColorProviders.adapt(model.tintSource());
+        }
+
+        public void renderDirect() {
+            Block fluid = this.fluidState.getBlock();
+            TextureAtlasSprite[] sprites = FluidRenderingRegistryImpl.getSprites(fluid);
+
+            if (sprites == null) {
+                sprites = FluidRenderingRegistryImpl.getSprites(fluid.getMaterial() == net.minecraft.block.material.Material.LAVA ? Blocks.LAVA : Blocks.WATER);
+            }
+
+            if (sprites == null) {
+                return;
+            }
+
+            FluidModel model = FluidRenderingRegistry.getModel(fluid);
+
+            this.renderer.render(this.level, this.blockState, this.blockPos, this.offset, this.collector, this.meshBuilder, this.material,
+                    this.getColorProvider(fluid, model), sprites);
         }
 
         @Override
-        public void render(net.minecraft.client.renderer.block.FluidRenderer fluidRenderer, FluidRenderHandler handler, BlockAndTintGetter level, BlockPos pos, net.minecraft.client.renderer.block.FluidRenderer.Output output, BlockState blockState, FluidState fluidState) {
-            var model = this.modelSet.get(this.fluidState);
-            this.renderer.render(this.level, this.blockState, this.fluidState, this.blockPos, this.offset, this.collector, this.meshBuilder, this.material,
-                    this.getColorProvider(fluidState.getType(), model.tintSource()), model);
+        public void render(FluidRenderHandler handler, WorldView level, BlockPos pos, BufferBuilder output, BlockState blockState) {
+            this.meshBuilder.flushFallbackVertexConsumer();
+            this.renderDirect();
         }
     }
 
@@ -158,11 +160,11 @@ public class FluidRendererImpl extends FluidRenderer {
         }
 
         @Override
-        public BlendedColorProvider<FluidState> getWaterColorProvider() {
+        public BlendedColorProvider<BlockState> getWaterColorProvider() {
             return new BlendedColorProvider<>() {
                 @Override
-                protected int getColor(LevelSlice slice, FluidState state, BlockPos pos) {
-                    return ColorHelper.makeOpaqueIfTransparent(BiomeColors.getAverageWaterColor(slice, pos));
+                protected int getColor(LevelSlice slice, BlockState state, BlockPos pos) {
+                    return ColorHelper.makeOpaqueIfTransparent(slice.getBlockTint(pos, ColorResolver.WATER));
                 }
             };
         }
@@ -172,7 +174,7 @@ public class FluidRendererImpl extends FluidRenderer {
             return new BlendedColorProvider<>() {
                 @Override
                 protected int getColor(LevelSlice slice, BlockState state, BlockPos pos) {
-                    return ColorHelper.makeOpaqueIfTransparent(BiomeColors.getAverageWaterColor(slice, pos));
+                    return ColorHelper.makeOpaqueIfTransparent(slice.getBlockTint(pos, ColorResolver.WATER));
                 }
             };
         }

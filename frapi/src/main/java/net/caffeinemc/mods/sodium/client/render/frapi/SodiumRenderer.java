@@ -27,7 +27,6 @@ import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableMesh;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.client.renderer.v1.render.AltModelBlockRenderer;
-import net.minecraft.client.color.block.BlockColors;
 
 import java.util.function.Consumer;
 
@@ -67,8 +66,8 @@ public class SodiumRenderer implements Renderer {
     }
 
     @Override
-    public AltModelBlockRenderer altModelBlockRenderer(boolean ambientOcclusion, boolean cull, BlockColors blockColors) {
-        return new NonTerrainBlockRenderContext(ambientOcclusion, cull, blockColors);
+    public AltModelBlockRenderer altModelBlockRenderer(boolean ambientOcclusion, boolean cull) {
+        return new NonTerrainBlockRenderContext(ambientOcclusion, cull);
     }
 
 

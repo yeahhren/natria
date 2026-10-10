@@ -8,8 +8,8 @@ import net.caffeinemc.mods.sodium.client.config.structure.IntegerOption;
 import net.caffeinemc.mods.sodium.client.config.value.ConstantValue;
 import net.caffeinemc.mods.sodium.client.config.value.DependentValue;
 import net.caffeinemc.mods.sodium.client.config.value.DynamicValue;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.text.Text;
+import net.minecraft.resource.Identifier;
 import org.apache.commons.lang3.Validate;
 
 import java.util.Collection;
@@ -75,7 +75,7 @@ class IntegerOptionBuilderImpl extends StatefulOptionBuilderImpl<IntegerOption, 
     }
 
     @Override
-    public IntegerOptionBuilder setName(Component name) {
+    public IntegerOptionBuilder setName(Text name) {
         super.setName(name);
         return this;
     }
@@ -99,13 +99,13 @@ class IntegerOptionBuilderImpl extends StatefulOptionBuilderImpl<IntegerOption, 
     }
 
     @Override
-    public IntegerOptionBuilder setTooltip(Component tooltip) {
+    public IntegerOptionBuilder setTooltip(Text tooltip) {
         super.setTooltip(tooltip);
         return this;
     }
 
     @Override
-    public IntegerOptionBuilder setTooltip(Function<Integer, Component> tooltip) {
+    public IntegerOptionBuilder setTooltip(Function<Integer, Text> tooltip) {
         super.setTooltip(tooltip);
         return this;
     }

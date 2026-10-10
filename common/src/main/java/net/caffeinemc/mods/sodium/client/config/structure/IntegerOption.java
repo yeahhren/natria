@@ -9,8 +9,8 @@ import net.caffeinemc.mods.sodium.api.config.option.SteppedValidator;
 import net.caffeinemc.mods.sodium.client.config.value.DependentValue;
 import net.caffeinemc.mods.sodium.client.gui.options.control.Control;
 import net.caffeinemc.mods.sodium.client.gui.options.control.SliderControl;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.text.Text;
+import net.minecraft.resource.Identifier;
 
 import java.util.Collection;
 import java.util.Set;
@@ -24,10 +24,10 @@ public class IntegerOption extends StatefulOption<Integer> {
     public IntegerOption(
             Identifier id,
             Collection<Identifier> dependencies,
-            Component name,
+            Text name,
             DependentValue<Boolean> enabled,
             StorageEventHandler storage,
-            Function<Integer, Component> tooltipProvider,
+            Function<Integer, Text> tooltipProvider,
             OptionImpact impact,
             Set<Identifier> flags,
             DependentValue<Integer> defaultValue,
@@ -66,7 +66,7 @@ public class IntegerOption extends StatefulOption<Integer> {
         return this.validator.get(this.state);
     }
 
-    public Component formatValue(int value) {
+    public Text formatValue(int value) {
         return this.valueFormatter.format(value);
     }
 

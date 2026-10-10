@@ -1,21 +1,17 @@
 package net.caffeinemc.mods.sodium.client.gui.console;
 
-import com.mojang.blaze3d.Blaze3D;
 import net.caffeinemc.mods.sodium.api.util.ColorARGB;
 import net.caffeinemc.mods.sodium.api.util.ColorU8;
 import net.caffeinemc.mods.sodium.client.console.Console;
 import net.caffeinemc.mods.sodium.client.console.message.Message;
 import net.caffeinemc.mods.sodium.client.console.message.MessageLevel;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.StringSplitter;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.locale.Language;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FontDescription;
-import net.minecraft.network.chat.Style;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
+import net.minecraft.text.Text;
+import net.minecraft.text.TranslatableText;
+import net.minecraft.text.LiteralText;
+import org.lwjgl.input.Mouse;
+import net.caffeinemc.mods.sodium.client.util.Mth;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -51,7 +47,7 @@ public class ConsoleRenderer {
     }
 
     public void draw(GuiGraphicsExtractor context) {
-        var currentTime = Blaze3D.getTime();
+        var currentTime = System.nanoTime() / 1.0E9D;
 
         Minecraft minecraft = Minecraft.getInstance();
 
@@ -68,16 +64,11 @@ public class ConsoleRenderer {
                     continue;
                 }
 
-                List<FormattedCharSequence> lines = new ArrayList<>();
-
                 var messageWidth = CONSOLE_MESSAGE_WIDTH;
 
-                StringSplitter splitter = minecraft.font.getSplitter();
-                splitter.splitLines(message.text(), messageWidth - 20, Style.EMPTY, (text, lastLineWrapped) -> {
-                    lines.add(Language.getInstance().getVisualOrder(text));
-                });
+                List<String> lines = minecraft.textRenderer.split(message.text().getFormattedString(), messageWidth - 20);
 
-                var messageHeight = (minecraft.font.lineHeight * lines.size()) + (BOX_PADDING_Y * 2);
+                var messageHeight = (minecraft.textRenderer.fontHeight * lines.size()) + (BOX_PADDING_Y * 2);
 
                 renders.add(new MessageRender(x, y, messageWidth, messageHeight, message.level(), lines, opacity));
 
@@ -85,8 +76,8 @@ public class ConsoleRenderer {
             }
         }
 
-        var mouseX = minecraft.mouseHandler.xpos() / minecraft.getWindow().getGuiScale();
-        var mouseY = minecraft.mouseHandler.ypos() / minecraft.getWindow().getGuiScale();
+        var mouseX = Mouse.getX() * context.guiWidth() / (double) minecraft.width;
+        var mouseY = context.guiHeight() - Mouse.getY() * context.guiHeight() / (double) minecraft.height - 1;
 
         boolean hovered = false;
 
@@ -121,10 +112,10 @@ public class ConsoleRenderer {
 
             for (var line : render.lines()) {
                 // message text
-                context.text(minecraft.font, line, x + BOX_PADDING_X + 3, y + BOX_PADDING_Y,
+                context.text(minecraft.textRenderer, line, x + BOX_PADDING_X + 3, y + BOX_PADDING_Y,
                         ColorARGB.withAlpha(colors.text(), weightAlpha(opacity)), false);
 
-                y += minecraft.font.lineHeight;
+                y += minecraft.textRenderer.fontHeight;
             }
         }
 
@@ -169,15 +160,9 @@ public class ConsoleRenderer {
         return ColorU8.normalizedFloatToByte((float) scale);
     }
 
-    private record ActiveMessage(MessageLevel level, Component text, double duration, double timestamp) {
-        private static final Identifier UNIFORM_FONT = Identifier.withDefaultNamespace("uniform");
-
-        private static final FontDescription UNIFORM = new FontDescription.Resource(UNIFORM_FONT);
-
+    private record ActiveMessage(MessageLevel level, Text text, double duration, double timestamp) {
         public static ActiveMessage create(Message message, double timestamp) {
-            var text = (message.translated() ? Component.translatable(message.text()) : Component.literal(message.text()))
-                    .copy()
-                    .withStyle((style) -> style.withFont(UNIFORM));
+            Text text = message.translated() ? new TranslatableText(message.text()) : new LiteralText(message.text());
 
             return new ActiveMessage(message.level(), text, message.duration(), timestamp);
         }
@@ -209,7 +194,7 @@ public class ConsoleRenderer {
 
     }
 
-    private record MessageRender(int x, int y, int width, int height, MessageLevel level, List<FormattedCharSequence> lines, double opacity) {
+    private record MessageRender(int x, int y, int width, int height, MessageLevel level, List<String> lines, double opacity) {
 
     }
 }

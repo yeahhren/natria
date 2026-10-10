@@ -1,10 +1,10 @@
 package net.caffeinemc.mods.sodium.client.gpu.arena;
 
-import com.mojang.renderpearl.api.buffers.GpuBuffer;
-import com.mojang.blaze3d.systems.RenderSystem;
+import net.caffeinemc.mods.sodium.client.gpu.api.buffers.GpuBuffer;
+import net.caffeinemc.mods.sodium.client.gpu.RenderSystem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.util.Mth;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
+import net.caffeinemc.mods.sodium.client.util.Mth;
 
 import java.util.Collection;
 
@@ -440,6 +440,6 @@ public abstract class DefragmentingBufferArena extends BufferArena {
         int barLength = (int) (drawHeight * fragmentationDegree);
         var thickness = 3;
         graphics.fill(x, y, x + thickness, y + barLength, 0xCFFFFFFF);
-        graphics.text(Minecraft.getInstance().font, Integer.toString(defragmentationSteps), x, y, 0xFFFFFFFF);
+        graphics.text(Minecraft.getInstance().textRenderer, Integer.toString(defragmentationSteps), x, y, 0xFFFFFFFF);
     }
 }

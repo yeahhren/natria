@@ -17,8 +17,8 @@
 package net.caffeinemc.mods.sodium.client.render.helper;
 
 import net.caffeinemc.mods.sodium.client.render.model.MutableQuadViewImpl;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.core.Direction;
+import net.minecraft.client.render.texture.TextureAtlasSprite;
+import net.minecraft.util.math.Direction;
 
 /**
  * Handles most texture-baking use cases for model loaders and model libraries
@@ -75,7 +75,7 @@ public class TextureHelper {
     public static void bakeSprite(MutableQuadViewImpl quad, TextureAtlasSprite sprite, int bakeFlags) {
         if (quad.getNominalFace() != null && (BAKE_LOCK_UV & bakeFlags) != 0) {
             // Assigns normalized UV coordinates based on vertex positions
-            applyModifier(quad, UVLOCKERS[quad.getNominalFace().get3DDataValue()]);
+            applyModifier(quad, UVLOCKERS[quad.getNominalFace().ordinal()]);
         } else if ((BAKE_NORMALIZED & bakeFlags) == 0) { // flag is NOT set, UVs are assumed to not be normalized yet as is the default, normalize through dividing by 16
             // Scales from 0-16 to 0-1
             applyModifier(quad, (q, i) -> q.setUV(i, q.getTexU(i) * NORMALIZER, q.getTexV(i) * NORMALIZER));
@@ -107,10 +107,10 @@ public class TextureHelper {
      * so we'd have to denormalize before we called, only to have the sprite renormalize immediately.
      */
     private static void interpolate(MutableQuadViewImpl q, TextureAtlasSprite sprite) {
-        final float uMin = sprite.getU0();
-        final float uSpan = sprite.getU1() - uMin;
-        final float vMin = sprite.getV0();
-        final float vSpan = sprite.getV1() - vMin;
+        final float uMin = sprite.getUMin();
+        final float uSpan = sprite.getUMax() - uMin;
+        final float vMin = sprite.getVMin();
+        final float vSpan = sprite.getVMax() - vMin;
 
         for (int i = 0; i < 4; i++) {
             q.setUV(i, uMin + q.getTexU(i) * uSpan, vMin + q.getTexV(i) * vSpan);
@@ -138,11 +138,11 @@ public class TextureHelper {
     private static final VertexModifier[] UVLOCKERS = new VertexModifier[6];
 
     static {
-        UVLOCKERS[Direction.EAST.get3DDataValue()] = (q, i) -> q.setUV(i, 1 - q.getZ(i), 1 - q.getY(i));
-        UVLOCKERS[Direction.WEST.get3DDataValue()] = (q, i) -> q.setUV(i, q.getZ(i), 1 - q.getY(i));
-        UVLOCKERS[Direction.NORTH.get3DDataValue()] = (q, i) -> q.setUV(i, 1 - q.getX(i), 1 - q.getY(i));
-        UVLOCKERS[Direction.SOUTH.get3DDataValue()] = (q, i) -> q.setUV(i, q.getX(i), 1 - q.getY(i));
-        UVLOCKERS[Direction.DOWN.get3DDataValue()] = (q, i) -> q.setUV(i, q.getX(i), 1 - q.getZ(i));
-        UVLOCKERS[Direction.UP.get3DDataValue()] = (q, i) -> q.setUV(i, q.getX(i), q.getZ(i));
+        UVLOCKERS[Direction.EAST.ordinal()] = (q, i) -> q.setUV(i, 1 - q.getZ(i), 1 - q.getY(i));
+        UVLOCKERS[Direction.WEST.ordinal()] = (q, i) -> q.setUV(i, q.getZ(i), 1 - q.getY(i));
+        UVLOCKERS[Direction.NORTH.ordinal()] = (q, i) -> q.setUV(i, 1 - q.getX(i), 1 - q.getY(i));
+        UVLOCKERS[Direction.SOUTH.ordinal()] = (q, i) -> q.setUV(i, q.getX(i), 1 - q.getY(i));
+        UVLOCKERS[Direction.DOWN.ordinal()] = (q, i) -> q.setUV(i, q.getX(i), 1 - q.getZ(i));
+        UVLOCKERS[Direction.UP.ordinal()] = (q, i) -> q.setUV(i, q.getX(i), q.getZ(i));
     }
 }

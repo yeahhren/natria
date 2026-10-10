@@ -14,8 +14,8 @@ import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.quad.T
 import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.trigger.GeometryPlanes;
 import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.trigger.SortTriggering;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
-import net.minecraft.core.SectionPos;
-import net.minecraft.util.Mth;
+import net.caffeinemc.mods.sodium.client.util.SectionPos;
+import net.caffeinemc.mods.sodium.client.util.Mth;
 
 /**
  * The translucent geometry collector collects the data from the renderers and

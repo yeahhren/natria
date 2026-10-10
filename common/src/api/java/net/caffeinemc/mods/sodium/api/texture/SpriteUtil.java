@@ -1,7 +1,7 @@
 package net.caffeinemc.mods.sodium.api.texture;
 
 import net.caffeinemc.mods.sodium.api.internal.DependencyInjection;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.render.texture.TextureAtlasSprite;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.NonNull;
 

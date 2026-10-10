@@ -1,9 +1,9 @@
 package net.caffeinemc.mods.sodium.client.render.helper;
 
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.render.model.block.BakedModel;
 
 import java.util.List;
 
 public interface ListStorage {
-    List<BlockStateModelPart> clearAndGet();
+    List<BakedModel> clearAndGet();
 }

@@ -1,16 +1,15 @@
 package net.caffeinemc.mods.sodium.client.gui.widgets;
 
-import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.cursor.CursorTypes;
+import net.caffeinemc.mods.sodium.client.gui.input.InputConstants;
+import net.caffeinemc.mods.sodium.client.gui.cursor.CursorTypes;
 import net.caffeinemc.mods.sodium.client.gui.Layout;
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ComponentPath;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.navigation.FocusNavigationEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.resources.Identifier;
+import net.caffeinemc.mods.sodium.client.gui.components.ComponentPath;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
+import net.caffeinemc.mods.sodium.client.gui.components.FocusNavigationEvent;
+import net.caffeinemc.mods.sodium.client.gui.input.MouseButtonEvent;
+import net.minecraft.resource.Identifier;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -18,7 +17,7 @@ import org.jspecify.annotations.Nullable;
  * It derives is positioning from the parent so it tracks the parent's scroll position automatically.
  */
 public class ResetButton extends AbstractWidget {
-    private static final Identifier ICON = Identifier.fromNamespaceAndPath("sodium", "textures/gui/reset_button.png");
+    private static final Identifier ICON = new Identifier("sodium", "textures/gui/reset_button.png");
     private static final int ICON_SIZE = Layout.CONTROL_ICON_SIZE;
     private static final int COLOR = 0xFFFF8C30;
 
@@ -32,7 +31,7 @@ public class ResetButton extends AbstractWidget {
     }
 
     public static boolean isShiftHeld() {
-        return Minecraft.getInstance().hasShiftDown();
+        return InputConstants.hasShiftDown();
     }
 
     public boolean isActive() {
@@ -63,7 +62,7 @@ public class ResetButton extends AbstractWidget {
         int x = this.getCenterX() - ICON_SIZE / 2;
         int y = this.getCenterY() - ICON_SIZE / 2;
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, ICON, x, y, 0, 0, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE, COLOR);
+        graphics.blit(ICON, x, y, 0, 0, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE, COLOR);
         graphics.requestCursor(CursorTypes.POINTING_HAND);
     }
 

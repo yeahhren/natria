@@ -7,8 +7,8 @@ import net.caffeinemc.mods.sodium.client.render.chunk.compile.estimation.MeshTas
 import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.data.DynamicData;
 import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.data.DynamicSorter;
 import net.caffeinemc.mods.sodium.client.util.task.CancellationToken;
-import net.minecraft.util.profiling.Profiler;
-import net.minecraft.util.profiling.ProfilerFiller;
+import net.caffeinemc.mods.sodium.client.util.profiling.Profiler;
+import net.caffeinemc.mods.sodium.client.util.profiling.ProfilerFiller;
 import org.joml.Vector3dc;
 
 public class ChunkBuilderSortingTask extends ChunkBuilderTask<ChunkSortOutput> {

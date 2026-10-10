@@ -1,9 +1,11 @@
 package net.caffeinemc.mods.sodium.client.gui;
 
+import net.caffeinemc.mods.sodium.client.render.texture.TextureFilteringMethod;
+
 import com.google.gson.FieldNamingPolicy;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.mojang.renderpearl.api.textures.FilterMode;
+import net.caffeinemc.mods.sodium.client.gpu.api.textures.FilterMode;
 import net.caffeinemc.mods.sodium.client.render.chunk.DeferMode;
 import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.QuadSplittingMode;
 import net.caffeinemc.mods.sodium.client.services.PlatformRuntimeInformation;
@@ -40,6 +42,9 @@ public class SodiumOptions {
         public boolean improvedFluidShaping = false;
         public boolean useClosestPointEntitySort = false;
         public FilterMode pixelFilteringMode = FilterMode.NEAREST;
+        public TextureFilteringMethod textureFiltering = TextureFilteringMethod.NONE;
+        public double chunkFadeInDuration = 0.75;
+        public boolean improvedTransparency = false;
     }
 
     public static class PerformanceSettings {
@@ -48,15 +53,22 @@ public class SodiumOptions {
 
         public boolean animateOnlyVisibleTextures = true;
         public boolean useEntityCulling = true;
+        public boolean entityOcclusionCulling = true;
         public boolean useFogOcclusion = true;
         public boolean useBlockFaceCulling = true;
         public boolean useNoErrorGLContext = true;
+        public boolean batchGuiRendering = true;
+        public boolean retainedHud = true;
+        public boolean batchEntityRendering = true;
+        public boolean directFramebufferRendering = true;
 
         public QuadSplittingMode quadSplittingMode = QuadSplittingMode.SAFE;
     }
 
     public static class AdvancedSettings {
         public boolean enableMemoryTracing = false;
+        public boolean useMetalPresentation = false;
+        public boolean fpsOverlay = false;
     }
 
     public static class DebugSettings {

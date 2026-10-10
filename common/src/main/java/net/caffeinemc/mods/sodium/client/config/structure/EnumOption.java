@@ -7,8 +7,8 @@ import net.caffeinemc.mods.sodium.api.config.option.OptionImpact;
 import net.caffeinemc.mods.sodium.client.config.value.DependentValue;
 import net.caffeinemc.mods.sodium.client.gui.options.control.Control;
 import net.caffeinemc.mods.sodium.client.gui.options.control.CyclingControl;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.text.Text;
+import net.minecraft.resource.Identifier;
 
 import java.util.Collection;
 import java.util.Set;
@@ -19,15 +19,15 @@ public class EnumOption<E extends Enum<E>> extends StatefulOption<E> {
     public final Class<E> enumClass;
 
     private final DependentValue<Set<E>> allowedValues;
-    private final Function<E, Component> elementNameProvider;
+    private final Function<E, Text> elementNameProvider;
 
     public EnumOption(
             Identifier id,
             Collection<Identifier> dependencies,
-            Component name,
+            Text name,
             DependentValue<Boolean> enabled,
             StorageEventHandler storage,
-            Function<E, Component> tooltipProvider,
+            Function<E, Text> tooltipProvider,
             OptionImpact impact,
             Set<Identifier> flags,
             DependentValue<E> defaultValue,
@@ -36,7 +36,7 @@ public class EnumOption<E extends Enum<E>> extends StatefulOption<E> {
             Consumer<ConfigState> applyHook,
             Class<E> enumClass,
             DependentValue<Set<E>> allowedValues,
-            Function<E, Component> elementNameProvider
+            Function<E, Text> elementNameProvider
     ) {
         super(id, dependencies, name, enabled, storage, tooltipProvider, impact, flags, defaultValue, controlHiddenWhenDisabled, binding, applyHook);
         this.enumClass = enumClass;
@@ -64,7 +64,7 @@ public class EnumOption<E extends Enum<E>> extends StatefulOption<E> {
         return this.allowedValues.get(this.state).contains(value);
     }
 
-    public Component getElementName(E element) {
+    public Text getElementName(E element) {
         return this.elementNameProvider.apply(element);
     }
 
@@ -76,7 +76,7 @@ public class EnumOption<E extends Enum<E>> extends StatefulOption<E> {
         return this.allowedValues;
     }
 
-    public Function<E, Component> getElementNameProvider() {
+    public Function<E, Text> getElementNameProvider() {
         return this.elementNameProvider;
     }
 }

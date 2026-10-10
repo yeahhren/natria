@@ -1,6 +1,8 @@
 package net.caffeinemc.mods.sodium.client.render.vertex;
 
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import net.minecraft.client.render.vertex.DefaultVertexFormat;
+import net.minecraft.client.render.vertex.VertexFormat;
+import net.minecraft.client.render.vertex.VertexFormatElement;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
 
 import java.util.Map;
@@ -23,13 +25,13 @@ public class VertexFormatOffsetCache {
     public static final int LIGHT = 4;
     public static final int NORMAL = 5;
 
-    private static final String[] KEYS = {
-            "Position",
-            "Color",
-            "UV0",
-            "UV1",
-            "UV2",
-            "Normal"
+    private static final VertexFormatElement[] KEYS = {
+            DefaultVertexFormat.POSITION_ELEMENT,
+            DefaultVertexFormat.COLOR_ELEMENT,
+            DefaultVertexFormat.UV0_ELEMENT,
+            null,
+            DefaultVertexFormat.UV1_ELEMENT,
+            DefaultVertexFormat.NORMAL_ELEMENT
     };
 
     private final Map<VertexFormat, int[]> offsetCache = new Reference2ReferenceOpenHashMap<>();
@@ -40,8 +42,10 @@ public class VertexFormatOffsetCache {
 
             for (int i = 0; i < 6; i++) {
                 var key = KEYS[i];
-                if (f.contains(key)) {
-                    offsets[i] = f.getElement(key).offset();
+                int index = key != null ? f.getElements().indexOf(key) : -1;
+
+                if (index >= 0) {
+                    offsets[i] = f.getOffset(index);
                 } else {
                     offsets[i] = -1;
                 }

@@ -1,7 +1,6 @@
 package net.caffeinemc.mods.sodium.client.render.texture;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.data.AtlasIds;
 
 /**
  * Caches {@link SodiumSpriteFinder}s for maximum efficiency. They must be refreshed after each resource reload.
@@ -10,22 +9,17 @@ import net.minecraft.data.AtlasIds;
  */
 public class SpriteFinderCache {
     private static SodiumSpriteFinder blockAtlasSpriteFinder;
-    private static SodiumSpriteFinder itemAtlasSpriteFinder;
 
     public static SodiumSpriteFinder forBlockAtlas() {
         if (blockAtlasSpriteFinder == null) {
-            blockAtlasSpriteFinder = ((ExtendedTextureAtlas) Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS)).sodium$getSpriteFinder();
+            blockAtlasSpriteFinder = ((ExtendedTextureAtlas) Minecraft.getInstance().getBlocksAtlas()).sodium$getSpriteFinder();
         }
 
         return blockAtlasSpriteFinder;
     }
 
     public static SodiumSpriteFinder forItemAtlas() {
-        if (itemAtlasSpriteFinder == null) {
-            itemAtlasSpriteFinder = ((ExtendedTextureAtlas) Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.ITEMS)).sodium$getSpriteFinder();
-        }
-
-        return itemAtlasSpriteFinder;
+        return forBlockAtlas();
     }
 
     public static void resetSpriteFinder() {
@@ -33,6 +27,6 @@ public class SpriteFinderCache {
     }
 
     public static void resetItemSpriteFinder() {
-        itemAtlasSpriteFinder = null;
+        blockAtlasSpriteFinder = null;
     }
 }

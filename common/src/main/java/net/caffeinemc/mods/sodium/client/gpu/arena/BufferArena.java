@@ -1,19 +1,19 @@
 package net.caffeinemc.mods.sodium.client.gpu.arena;
 
-import com.mojang.renderpearl.api.buffers.GpuBuffer;
-import com.mojang.blaze3d.systems.RenderSystem;
+import net.caffeinemc.mods.sodium.client.gpu.api.buffers.GpuBuffer;
+import net.caffeinemc.mods.sodium.client.gpu.RenderSystem;
 import net.caffeinemc.mods.sodium.api.util.ColorARGB;
 import net.caffeinemc.mods.sodium.client.gpu.arena.staging.StagingBuffer;
 import net.caffeinemc.mods.sodium.client.util.MathUtil;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
+import net.caffeinemc.mods.sodium.client.util.Mth;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
+import net.minecraft.client.render.texture.DynamicTexture;
+import net.minecraft.resource.Identifier;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
@@ -434,19 +434,21 @@ public abstract class BufferArena implements AllocatorBase {
         }
     }
 
-    private final Identifier textureId = Identifier.parse("sodium:buffer_debug_" + System.identityHashCode(this));
-    public final DynamicTexture texture = new DynamicTexture(this.textureId::toString, 200, 200, true);
+    private static final int DEBUG_TEXTURE_SIZE = 200;
+
+    private final Identifier textureId = new Identifier("sodium", "buffer_debug_" + System.identityHashCode(this));
+    public final DynamicTexture texture = new DynamicTexture(DEBUG_TEXTURE_SIZE, DEBUG_TEXTURE_SIZE);
 
     {
-        this.texture.getPixels().setPixelABGR(0, 0, 0xFFFFFFFF);
+        this.texture.getPixels()[0] = 0xFFFFFFFF;
         this.texture.upload();
         Minecraft.getInstance().getTextureManager().register(this.textureId, this.texture);
     }
 
     public void renderDebugMap(GuiGraphicsExtractor graphics, int x, int y, int drawWidth, int drawHeight) {
         var image = this.texture.getPixels();
-        int width = image.getWidth();
-        int height = image.getHeight();
+        int width = DEBUG_TEXTURE_SIZE;
+        int height = DEBUG_TEXTURE_SIZE;
 
         // draw segments, unused are black, used are colored based on owner id
         var pixelCount = width * height;
@@ -485,7 +487,7 @@ public abstract class BufferArena implements AllocatorBase {
                 if (yPos >= height || xPos < 0) {
                     break;
                 }
-                image.fillRect((int) xPos, yPos, (int) Math.ceil(drawLength), 1, color);
+                Arrays.fill(image, yPos * width + (int) xPos, Math.min(yPos * width + width, yPos * width + (int) xPos + (int) Math.ceil(drawLength)), color);
                 pos += drawLength;
                 length -= drawLength;
             }
@@ -495,11 +497,11 @@ public abstract class BufferArena implements AllocatorBase {
 
         this.texture.upload();
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, this.textureId, x, y, 0, 0, drawWidth, drawHeight, 1, 1, 1, 1);
+        graphics.blit(this.textureId, x, y, 0, 0, drawWidth, drawHeight, 1, 1, 1, 1);
 
         int usageOffset = 3;
-        graphics.text(Minecraft.getInstance().font, String.format("%d MiB", MathUtil.toMib(this.getDeviceUsedMemory())), x + usageOffset, y + drawHeight - 30, 0xFFFFFFFF);
-        graphics.text(Minecraft.getInstance().font, "of", x + usageOffset, y + drawHeight - 20, 0xFFFFFFFF);
-        graphics.text(Minecraft.getInstance().font, String.format("%d MiB", MathUtil.toMib(this.getDeviceAllocatedMemory())), x + usageOffset, y + drawHeight - 10, 0xFFFFFFFF);
+        graphics.text(Minecraft.getInstance().textRenderer, String.format("%d MiB", MathUtil.toMib(this.getDeviceUsedMemory())), x + usageOffset, y + drawHeight - 30, 0xFFFFFFFF);
+        graphics.text(Minecraft.getInstance().textRenderer, "of", x + usageOffset, y + drawHeight - 20, 0xFFFFFFFF);
+        graphics.text(Minecraft.getInstance().textRenderer, String.format("%d MiB", MathUtil.toMib(this.getDeviceAllocatedMemory())), x + usageOffset, y + drawHeight - 10, 0xFFFFFFFF);
     }
 }

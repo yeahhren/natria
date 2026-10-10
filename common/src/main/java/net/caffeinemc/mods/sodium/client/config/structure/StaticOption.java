@@ -1,26 +1,26 @@
 package net.caffeinemc.mods.sodium.client.config.structure;
 
 import net.caffeinemc.mods.sodium.client.config.value.DependentValue;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.text.Text;
+import net.minecraft.resource.Identifier;
 
 import java.util.Collection;
 
 public abstract class StaticOption extends Option {
-    final Component tooltip;
+    final Text tooltip;
 
     StaticOption(
             Identifier id,
             Collection<Identifier> dependencies,
-            Component name, DependentValue<Boolean> enabled,
-            Component tooltip
+            Text name, DependentValue<Boolean> enabled,
+            Text tooltip
     ) {
         super(id, dependencies, name, enabled);
         this.tooltip = tooltip;
     }
 
     @Override
-    public Component getTooltip() {
+    public Text getTooltip() {
         return this.tooltip;
     }
 }

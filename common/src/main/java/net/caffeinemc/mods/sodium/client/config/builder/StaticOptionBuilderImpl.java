@@ -2,12 +2,12 @@ package net.caffeinemc.mods.sodium.client.config.builder;
 
 import net.caffeinemc.mods.sodium.api.config.structure.OptionBuilder;
 import net.caffeinemc.mods.sodium.client.config.structure.StaticOption;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.text.Text;
+import net.minecraft.resource.Identifier;
 import org.apache.commons.lang3.Validate;
 
 abstract class StaticOptionBuilderImpl<O extends StaticOption> extends OptionBuilderImpl<O> {
-    private Component tooltip;
+    private Text tooltip;
 
     StaticOptionBuilderImpl(Identifier id) {
         super(id);
@@ -19,12 +19,12 @@ abstract class StaticOptionBuilderImpl<O extends StaticOption> extends OptionBui
         Validate.notBlank(this.getTooltip().getString(), "Tooltip must not be blank");
     }
 
-    Component getTooltip() {
+    Text getTooltip() {
         return this.getFirstNotNull(this.tooltip, StaticOption::getTooltip);
     }
 
     @Override
-    public OptionBuilder setTooltip(Component tooltip) {
+    public OptionBuilder setTooltip(Text tooltip) {
         Validate.notNull(tooltip, "Argument must not be null");
 
         this.tooltip = tooltip;

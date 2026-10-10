@@ -7,8 +7,8 @@ import net.caffeinemc.mods.sodium.client.config.structure.Option;
 import net.caffeinemc.mods.sodium.client.config.value.ConstantValue;
 import net.caffeinemc.mods.sodium.client.config.value.DependentValue;
 import net.caffeinemc.mods.sodium.client.config.value.DynamicValue;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.text.Text;
+import net.minecraft.resource.Identifier;
 import org.apache.commons.lang3.Validate;
 
 import java.util.Collection;
@@ -19,7 +19,7 @@ public abstract class OptionBuilderImpl<O extends Option> implements OptionBuild
 
     private O baseOption;
 
-    private Component name;
+    private Text name;
     private DependentValue<Boolean> enabled;
 
     OptionBuilderImpl(Identifier id) {
@@ -69,7 +69,7 @@ public abstract class OptionBuilderImpl<O extends Option> implements OptionBuild
         }
     }
 
-    Component getName() {
+    Text getName() {
         return this.getFirstNotNull(this.name, Option::getName);
     }
 
@@ -78,7 +78,7 @@ public abstract class OptionBuilderImpl<O extends Option> implements OptionBuild
     }
 
     @Override
-    public OptionBuilder setName(Component name) {
+    public OptionBuilder setName(Text name) {
         Validate.notNull(name, "Argument must not be null");
 
         this.name = name;

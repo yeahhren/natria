@@ -35,6 +35,7 @@ public class MixinConfig {
         this.addMixinRule("features.gui.hooks", true);
         this.addMixinRule("features.gui.hooks.console", true);
         this.addMixinRule("features.gui.hooks.debug", true);
+        this.addMixinRule("features.gui.hooks.fps", true);
         this.addMixinRule("features.gui.hooks.settings", true);
 
         this.addMixinRule("features.gui.screen", true);
@@ -43,7 +44,16 @@ public class MixinConfig {
 
         this.addMixinRule("features.render", true);
 
+        this.addMixinRule("features.render.batching", true);
+
+        this.addMixinRule("features.render.block_entity", true);
+        this.addMixinRule("features.render.block_entity.chest", true);
+        this.addMixinRule("features.render.block_entity.sign", true);
+        this.addMixinRule("features.render.block_entity.skull", true);
+
         this.addMixinRule("features.render.compositing", true);
+
+        this.addMixinRule("features.render.direct", true);
 
         this.addMixinRule("features.render.entity", true);
         this.addMixinRule("features.render.entity.cull", true);
@@ -51,15 +61,22 @@ public class MixinConfig {
 
         this.addMixinRule("features.render.gui", true);
         this.addMixinRule("features.render.gui.font", true);
+        this.addMixinRule("features.render.gui.hud", true);
+        this.addMixinRule("features.render.gui.item_atlas", true);
         this.addMixinRule("features.render.gui.outlines", true);
 
         this.addMixinRule("features.render.immediate", true);
         this.addMixinRule("features.render.immediate.buffer_builder", true);
         this.addMixinRule("features.render.immediate.matrix_stack", true);
+        this.addMixinRule("features.render.immediate.quads", true);
 
         this.addMixinRule("features.render.model", true);
         this.addMixinRule("features.render.model.block", true);
         this.addMixinRule("features.render.model.item", true);
+
+        this.addMixinRule("features.render.loop", true);
+
+        this.addMixinRule("features.render.map", true);
 
         this.addMixinRule("features.render.particle", true);
 
@@ -68,12 +85,18 @@ public class MixinConfig {
         this.addMixinRule("features.render.world", true);
         this.addMixinRule("features.render.world.clouds", true);
         this.addMixinRule("features.render.world.sky", true);
+        this.addMixinRule("features.render.world.weather", true);
+
+        this.addMixinRule("features.sound", true);
 
         this.addMixinRule("features.textures", true);
         this.addMixinRule("features.textures.animations", true);
+        this.addMixinRule("features.textures.binding", true);
 
         this.addMixinRule("features.world", true);
         this.addMixinRule("features.world.biome", true);
+        this.addMixinRule("features.world.data", true);
+        this.addMixinRule("features.world.light", true);
 
         this.addMixinRule("workarounds", true);
         this.addMixinRule("workarounds.context_creation", true);

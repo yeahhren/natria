@@ -1,11 +1,11 @@
 package net.caffeinemc.mods.sodium.client.config.builder;
 
 import net.caffeinemc.mods.sodium.client.config.structure.Page;
-import net.minecraft.network.chat.Component;
+import net.minecraft.text.Text;
 import org.apache.commons.lang3.Validate;
 
 public abstract class PageBuilderImpl {
-    Component name;
+    Text name;
 
     abstract Page build();
 
@@ -13,7 +13,7 @@ public abstract class PageBuilderImpl {
         Validate.notNull(this.name, "Name must not be null");
     }
 
-    public PageBuilderImpl setName(Component name) {
+    public PageBuilderImpl setName(Text name) {
         this.name = name;
         return this;
     }

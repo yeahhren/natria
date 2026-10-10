@@ -2,45 +2,33 @@ package net.caffeinemc.mods.sodium.client.gui;
 
 import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
-import net.minecraft.client.gui.components.debug.DebugScreenEntry;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.chunk.LevelChunk;
-import org.jspecify.annotations.Nullable;
+import net.minecraft.text.Formatting;
 
-public class SodiumDebugEntry implements DebugScreenEntry {
-    private static final Identifier DEBUG_GROUP = Identifier.fromNamespaceAndPath("sodium", "debug_group");
-    private final boolean verbose;
+import java.util.List;
 
-    public SodiumDebugEntry(boolean verbose) {
-        this.verbose = verbose;
-    }
-
-    private static ChatFormatting getVersionColor() {
+public class SodiumDebugEntry {
+    private static Formatting getVersionColor() {
         String version = SodiumClientMod.getVersion();
-        ChatFormatting color;
+        Formatting color;
 
         if (version.contains("-local")) {
-            color = ChatFormatting.RED;
+            color = Formatting.RED;
         } else if (version.contains("-snapshot")) {
-            color = ChatFormatting.LIGHT_PURPLE;
+            color = Formatting.LIGHT_PURPLE;
         } else {
-            color = ChatFormatting.GREEN;
+            color = Formatting.GREEN;
         }
 
         return color;
     }
 
-    @Override
-    public void display(DebugScreenDisplayer debugScreenDisplayer, @Nullable Level level, @Nullable LevelChunk levelChunk, @Nullable LevelChunk levelChunk2) {
-        debugScreenDisplayer.addToGroup(DEBUG_GROUP, "%sSodium Renderer (%s)".formatted(getVersionColor(), SodiumClientMod.getVersion()));
+    public static void display(List<String> lines, boolean verbose) {
+        lines.add("%sNatria Renderer (%s)".formatted(getVersionColor(), SodiumClientMod.getVersion()));
 
         var renderer = SodiumWorldRenderer.instanceNullable();
 
         if (renderer != null) {
-            debugScreenDisplayer.addToGroup(DEBUG_GROUP, renderer.getDebugStrings(this.verbose));
+            lines.addAll(renderer.getDebugStrings(verbose));
         }
     }
 }

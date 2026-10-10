@@ -2,27 +2,23 @@ package net.caffeinemc.mods.sodium.client.gui.widgets;
 
 import net.caffeinemc.mods.sodium.client.gui.Dimensioned;
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
-import net.minecraft.client.InputType;
+import net.caffeinemc.mods.sodium.client.gui.input.InputType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ComponentPath;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
-import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.gui.narration.NarratableEntry;
-import net.minecraft.client.gui.narration.NarratedElementType;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.gui.navigation.FocusNavigationEvent;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FormattedText;
-import net.minecraft.sounds.SoundEvents;
+import net.caffeinemc.mods.sodium.client.gui.components.ComponentPath;
+import net.minecraft.client.render.TextRenderer;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
+import net.caffeinemc.mods.sodium.client.gui.components.Renderable;
+import net.caffeinemc.mods.sodium.client.gui.components.events.GuiEventListener;
+import net.caffeinemc.mods.sodium.client.gui.components.FocusNavigationEvent;
+import net.caffeinemc.mods.sodium.client.gui.components.ScreenRectangle;
+import net.minecraft.client.sound.instance.SimpleSoundInstance;
+import net.minecraft.resource.Identifier;
+import net.minecraft.text.Text;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
-public abstract class AbstractWidget implements Renderable, GuiEventListener, NarratableEntry, Dimensioned {
-    protected final Font font = Minecraft.getInstance().font;
+public abstract class AbstractWidget implements Renderable, GuiEventListener, Dimensioned {
+    protected final TextRenderer font = Minecraft.getInstance().textRenderer;
     private final Dim2i dim;
     protected boolean focused;
     protected boolean hovered;
@@ -40,11 +36,11 @@ public abstract class AbstractWidget implements Renderable, GuiEventListener, Na
         graphics.text(this.font, text, x, y, color);
     }
 
-    protected void drawString(GuiGraphicsExtractor graphics, Component text, int x, int y, int color) {
+    protected void drawString(GuiGraphicsExtractor graphics, Text text, int x, int y, int color) {
         graphics.text(this.font, text, x, y, color);
     }
 
-    protected void drawCenteredString(GuiGraphicsExtractor graphics, Component text, int x, int y, int color) {
+    protected void drawCenteredString(GuiGraphicsExtractor graphics, Text text, int x, int y, int color) {
         graphics.centeredText(this.font, text, x, y, color);
     }
 
@@ -58,7 +54,7 @@ public abstract class AbstractWidget implements Renderable, GuiEventListener, Na
 
     protected void playClickSound() {
         Minecraft.getInstance().getSoundManager()
-                .play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F));
+                .play(SimpleSoundInstance.of(new Identifier("gui.button.press"), 1.0F));
     }
 
     @Override
@@ -71,28 +67,8 @@ public abstract class AbstractWidget implements Renderable, GuiEventListener, Na
         return mouseX >= this.getX() && mouseX < this.getLimitX() && mouseY >= this.getY() && mouseY < this.getLimitY();
     }
 
-    protected int getStringWidth(FormattedText text) {
-        return this.font.width(text);
-    }
-
-    @Override
-    public NarratableEntry.@NonNull NarrationPriority narrationPriority() {
-        if (this.focused) {
-            return NarratableEntry.NarrationPriority.FOCUSED;
-        }
-        if (this.hovered) {
-            return NarratableEntry.NarrationPriority.HOVERED;
-        }
-        return NarratableEntry.NarrationPriority.NONE;
-    }
-
-    @Override
-    public void updateNarration(NarrationElementOutput builder) {
-        if (this.focused) {
-            builder.add(NarratedElementType.USAGE, Component.translatable("narration.button.usage.focused"));
-        } else if (this.hovered) {
-            builder.add(NarratedElementType.USAGE, Component.translatable("narration.button.usage.hovered"));
-        }
+    protected int getStringWidth(Text text) {
+        return this.font.getWidth(text.getFormattedString());
     }
 
     @Nullable
@@ -110,8 +86,7 @@ public abstract class AbstractWidget implements Renderable, GuiEventListener, Na
         if (!focused) {
             this.focused = false;
         } else {
-            InputType inputType = Minecraft.getInstance()
-                    .getLastInputType();
+            InputType inputType = InputType.getLast();
 
             if (inputType == InputType.KEYBOARD_TAB || inputType == InputType.KEYBOARD_ARROW) {
                 this.focused = true;
@@ -121,8 +96,8 @@ public abstract class AbstractWidget implements Renderable, GuiEventListener, Na
 
     protected String truncateTextToFit(String name, int targetWidth) {
         var suffix = "...";
-        var suffixWidth = this.font.width(suffix);
-        var nameFontWidth = this.font.width(name);
+        var suffixWidth = this.font.getWidth(suffix);
+        var nameFontWidth = this.font.getWidth(name);
         if (nameFontWidth > targetWidth) {
             targetWidth -= suffixWidth;
             int maxLabelChars = name.length() - 3;
@@ -132,7 +107,7 @@ public abstract class AbstractWidget implements Renderable, GuiEventListener, Na
             while (maxLabelChars - minLabelChars > 1) {
                 var mid = (maxLabelChars + minLabelChars) / 2;
                 var midName = name.substring(0, mid);
-                var midWidth = this.font.width(midName);
+                var midWidth = this.font.getWidth(midName);
                 if (midWidth > targetWidth) {
                     maxLabelChars = mid;
                 } else {

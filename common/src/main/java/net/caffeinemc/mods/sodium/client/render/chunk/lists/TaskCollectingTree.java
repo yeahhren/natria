@@ -7,7 +7,7 @@ import net.caffeinemc.mods.sodium.client.render.chunk.occlusion.CullType;
 import net.caffeinemc.mods.sodium.client.render.chunk.occlusion.SectionTree;
 import net.caffeinemc.mods.sodium.client.render.viewport.Viewport;
 import net.caffeinemc.mods.sodium.client.util.MathUtil;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.World;
 
 public class TaskCollectingTree extends SectionTree {
     public static final int SECTION_Y_MIN = -128; // used instead of baseOffsetY to accommodate all permissible y values (-2048 to 2048 blocks)
@@ -25,7 +25,7 @@ public class TaskCollectingTree extends SectionTree {
     private final float invMaxDistance;
     private final long creationTime;
 
-    public TaskCollectingTree(Viewport viewport, float buildDistance, int frame, CullType cullType, Level level) {
+    public TaskCollectingTree(Viewport viewport, float buildDistance, int frame, CullType cullType, World level) {
         super(viewport, buildDistance, frame, cullType, level);
 
         this.creationTime = System.nanoTime();

@@ -3,9 +3,9 @@ package net.caffeinemc.mods.sodium.client.config.builder;
 import net.caffeinemc.mods.sodium.api.config.ConfigState;
 import net.caffeinemc.mods.sodium.api.config.structure.ExternalButtonOptionBuilder;
 import net.caffeinemc.mods.sodium.client.config.structure.ExternalButtonOption;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.text.Text;
+import net.minecraft.resource.Identifier;
 import org.apache.commons.lang3.Validate;
 
 import java.util.function.Consumer;
@@ -42,7 +42,7 @@ class ExternalButtonOptionBuilderImpl extends StaticOptionBuilderImpl<ExternalBu
     }
 
     @Override
-    public ExternalButtonOptionBuilder setName(Component name) {
+    public ExternalButtonOptionBuilder setName(Text name) {
         super.setName(name);
         return this;
     }
@@ -60,7 +60,7 @@ class ExternalButtonOptionBuilderImpl extends StaticOptionBuilderImpl<ExternalBu
     }
 
     @Override
-    public ExternalButtonOptionBuilder setTooltip(Component tooltip) {
+    public ExternalButtonOptionBuilder setTooltip(Text tooltip) {
         super.setTooltip(tooltip);
         return this;
     }

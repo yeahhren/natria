@@ -7,8 +7,8 @@ import net.caffeinemc.mods.sodium.api.config.option.OptionFlag;
 import net.caffeinemc.mods.sodium.api.config.option.OptionImpact;
 import net.caffeinemc.mods.sodium.api.config.structure.BooleanOptionBuilder;
 import net.caffeinemc.mods.sodium.client.config.structure.BooleanOption;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.text.Text;
+import net.minecraft.resource.Identifier;
 
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -44,7 +44,7 @@ class BooleanOptionBuilderImpl extends StatefulOptionBuilderImpl<BooleanOption, 
     }
 
     @Override
-    public BooleanOptionBuilder setName(Component name) {
+    public BooleanOptionBuilder setName(Text name) {
         super.setName(name);
         return this;
     }
@@ -56,13 +56,13 @@ class BooleanOptionBuilderImpl extends StatefulOptionBuilderImpl<BooleanOption, 
     }
 
     @Override
-    public BooleanOptionBuilder setTooltip(Component tooltip) {
+    public BooleanOptionBuilder setTooltip(Text tooltip) {
         super.setTooltip(tooltip);
         return this;
     }
 
     @Override
-    public BooleanOptionBuilder setTooltip(Function<Boolean, Component> tooltip) {
+    public BooleanOptionBuilder setTooltip(Function<Boolean, Text> tooltip) {
         super.setTooltip(tooltip);
         return this;
     }

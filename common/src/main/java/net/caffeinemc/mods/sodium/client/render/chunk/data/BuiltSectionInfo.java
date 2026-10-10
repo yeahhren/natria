@@ -5,10 +5,10 @@ import net.caffeinemc.mods.sodium.api.texture.SpriteUtil;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionFlags;
 import net.caffeinemc.mods.sodium.client.render.chunk.occlusion.VisibilityEncoding;
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
-import net.minecraft.client.renderer.chunk.VisibilitySet;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.client.render.world.OcclusionData;
+import net.minecraft.client.render.texture.TextureAtlasSprite;
+import net.minecraft.util.math.Direction;
+import net.minecraft.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 import org.jspecify.annotations.NonNull;
 
@@ -33,7 +33,7 @@ public class BuiltSectionInfo {
                              @NonNull Collection<BlockEntity> globalBlockEntities,
                              @NonNull Collection<BlockEntity> culledBlockEntities,
                              @NonNull Collection<TextureAtlasSprite> animatedSprites,
-                             @NonNull VisibilitySet[] occlusionData) {
+                             @NonNull OcclusionData[] occlusionData) {
         this.globalBlockEntities = toArray(globalBlockEntities, BlockEntity[]::new);
         this.culledBlockEntities = toArray(culledBlockEntities, BlockEntity[]::new);
         this.animatedSprites = toArray(animatedSprites, TextureAtlasSprite[]::new);
@@ -66,13 +66,13 @@ public class BuiltSectionInfo {
         private final List<BlockEntity> culledBlockEntities = new ArrayList<>();
         private final Set<TextureAtlasSprite> animatedSprites = new ObjectOpenHashSet<>();
 
-        private VisibilitySet[] occlusionData;
+        private OcclusionData[] occlusionData;
 
         public void addRenderPass(TerrainRenderPass pass) {
             this.blockRenderPasses.add(pass);
         }
 
-        public void setOcclusionData(VisibilitySet[] data) {
+        public void setOcclusionData(OcclusionData[] data) {
             this.occlusionData = data;
         }
 
@@ -102,11 +102,11 @@ public class BuiltSectionInfo {
     }
 
     private static BuiltSectionInfo createEmptyData() {
-        VisibilitySet fullyVisible = new VisibilitySet();
+        OcclusionData fullyVisible = new OcclusionData();
         fullyVisible.add(EnumSet.allOf(Direction.class));
 
         BuiltSectionInfo.Builder meshInfo = new BuiltSectionInfo.Builder();
-        meshInfo.setOcclusionData(new VisibilitySet[] { fullyVisible });
+        meshInfo.setOcclusionData(new OcclusionData[] { fullyVisible });
 
         return meshInfo.build();
     }

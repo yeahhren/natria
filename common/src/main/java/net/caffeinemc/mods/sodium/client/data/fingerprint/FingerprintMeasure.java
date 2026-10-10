@@ -16,7 +16,7 @@ public record FingerprintMeasure(@NonNull String uuid, @NonNull String path) {
     private static final int SALT_LENGTH = 64;
 
     public static @Nullable FingerprintMeasure create() {
-        var uuid = Minecraft.getInstance().getUser().getProfileId();
+        var uuid = Minecraft.getInstance().getSession().getUuid();
         var path = PlatformRuntimeInformation.getInstance().getGameDirectory();
 
         if (uuid == null || path == null) {
@@ -48,7 +48,7 @@ public record FingerprintMeasure(@NonNull String uuid, @NonNull String path) {
 
         try {
             md = MessageDigest.getInstance("SHA-512");
-            md.update(Hex.decodeHex(salt));
+            md.update(Hex.decodeHex(salt.toCharArray()));
             md.update(message.getBytes(StandardCharsets.UTF_8));
         } catch (Throwable t) {
             throw new RuntimeException("Failed to hash value", t);

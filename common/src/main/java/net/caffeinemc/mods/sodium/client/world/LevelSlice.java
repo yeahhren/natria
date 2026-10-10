@@ -4,30 +4,31 @@ import it.unimi.dsi.fastutil.ints.Int2ReferenceMap;
 import net.caffeinemc.mods.sodium.client.services.PlatformLevelRenderHooks;
 import net.caffeinemc.mods.sodium.client.services.SodiumModelData;
 import net.caffeinemc.mods.sodium.client.services.SodiumModelDataContainer;
+import net.caffeinemc.mods.sodium.client.util.BoundingBox;
+import net.caffeinemc.mods.sodium.client.util.Mth;
+import net.caffeinemc.mods.sodium.client.util.SectionPos;
+import net.caffeinemc.mods.sodium.client.world.biome.ColorResolver;
 import net.caffeinemc.mods.sodium.client.world.biome.LevelBiomeSlice;
 import net.caffeinemc.mods.sodium.client.world.biome.LevelColorCache;
 import net.caffeinemc.mods.sodium.client.world.cloned.ChunkRenderContext;
 import net.caffeinemc.mods.sodium.client.world.cloned.ClonedChunkSection;
 import net.caffeinemc.mods.sodium.client.world.cloned.ClonedChunkSectionCache;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.block.material.Material;
+import net.minecraft.block.state.BlockState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
-import net.minecraft.util.Mth;
-import net.minecraft.world.level.CardinalLighting;
-import net.minecraft.world.level.ColorResolver;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LightLayer;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.DataLayer;
-import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.LevelChunkSection;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.level.lighting.LevelLightEngine;
-import net.minecraft.world.level.material.FluidState;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.LightType;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldView;
+import net.minecraft.world.biome.Biome;
+import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.world.chunk.WorldChunkSection;
+import net.minecraft.world.gen.WorldGeneratorType;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -45,8 +46,8 @@ import java.util.Objects;
  *
  * <p>Object pooling should be used to avoid huge allocations as this class contains many large arrays.</p>
  */
-public final class LevelSlice implements BlockAndTintGetter {
-    private static final LightLayer[] LIGHT_TYPES = LightLayer.values();
+public final class LevelSlice implements WorldView {
+    private static final LightType[] LIGHT_TYPES = LightType.values();
 
     // The number of blocks in a section.
     private static final int SECTION_BLOCK_COUNT = 16 * 16 * 16;
@@ -67,10 +68,12 @@ public final class LevelSlice implements BlockAndTintGetter {
     private static final int LOCAL_XYZ_BITS = 4;
 
     // The default block state used for out-of-bounds access
-    private static final BlockState EMPTY_BLOCK_STATE = Blocks.AIR.defaultBlockState();
+    private static final BlockState EMPTY_BLOCK_STATE = Blocks.AIR.defaultState();
+
+    private static final Direction[] DIRECTIONS = Direction.values();
 
     // The level this slice has copied data from
-    private final ClientLevel level;
+    private final ClientWorld level;
 
     // The accessor used for fetching biome data from the slice
     private final LevelBiomeSlice biomeSlice;
@@ -86,7 +89,13 @@ public final class LevelSlice implements BlockAndTintGetter {
     private final SodiumAuxiliaryLightManager[] auxLightManager;
 
     // (Local Section -> Light Arrays) table.
-    private final @Nullable DataLayer[][] lightArrays;
+    private final byte @Nullable [][][] lightArrays;
+
+    private final boolean[] sectionPresent;
+
+    private final int[][] heightMaps;
+
+    private boolean hasSkyLight;
 
     // (Local Section -> Block Entity) table.
     private final @Nullable Int2ReferenceMap<BlockEntity>[] blockEntityArrays;
@@ -107,14 +116,14 @@ public final class LevelSlice implements BlockAndTintGetter {
 
     private final boolean ambientOcclusion;
 
-    public static ChunkRenderContext prepare(Level level, SectionPos pos, ClonedChunkSectionCache cache) {
-        LevelChunk chunk = level.getChunk(pos.getX(), pos.getZ());
-        LevelChunkSection section = chunk.getSections()[level.getSectionIndexFromSectionY(pos.getY())];
+    public static ChunkRenderContext prepare(World level, SectionPos pos, ClonedChunkSectionCache cache) {
+        WorldChunk chunk = level.getChunkAt(pos.getX(), pos.getZ());
+        WorldChunkSection section = pos.getY() >= 0 && pos.getY() < 16 ? chunk.getSections()[pos.getY()] : null;
 
         // If the chunk section is absent or empty, simply terminate now. There will never be anything in this chunk
         // section to render, so we need to signal that a chunk render task shouldn't be created. This saves a considerable
         // amount of time in queueing instant build tasks and greatly accelerates how quickly the level can be loaded.
-        if (section == null || section.hasOnlyAir()) {
+        if (section == null || section.isEmpty()) {
             return null;
         }
 
@@ -151,11 +160,13 @@ public final class LevelSlice implements BlockAndTintGetter {
     }
 
     @SuppressWarnings("unchecked")
-    public LevelSlice(ClientLevel level) {
+    public LevelSlice(ClientWorld level) {
         this.level = level;
 
         this.blockArrays = new BlockState[SECTION_ARRAY_SIZE][SECTION_BLOCK_COUNT];
-        this.lightArrays = new DataLayer[SECTION_ARRAY_SIZE][LIGHT_TYPES.length];
+        this.lightArrays = new byte[SECTION_ARRAY_SIZE][LIGHT_TYPES.length][];
+        this.sectionPresent = new boolean[SECTION_ARRAY_SIZE];
+        this.heightMaps = new int[SECTION_ARRAY_SIZE][];
 
         this.blockEntityArrays = new Int2ReferenceMap[SECTION_ARRAY_SIZE];
         this.blockEntityRenderDataArrays = new Int2ReferenceMap[SECTION_ARRAY_SIZE];
@@ -163,13 +174,13 @@ public final class LevelSlice implements BlockAndTintGetter {
         this.modelMapArrays = new SodiumModelDataContainer[SECTION_ARRAY_SIZE];
 
         this.biomeSlice = new LevelBiomeSlice();
-        this.biomeColors = new LevelColorCache(this.biomeSlice, Minecraft.getInstance().options.biomeBlendRadius().get());
+        this.biomeColors = new LevelColorCache(this.biomeSlice, LevelColorCache.VANILLA_BLEND_RADIUS);
 
         for (BlockState[] blockArray : this.blockArrays) {
             Arrays.fill(blockArray, EMPTY_BLOCK_STATE);
         }
 
-        this.ambientOcclusion = Minecraft.getInstance().options.ambientOcclusion().get();
+        this.ambientOcclusion = Minecraft.isAmbientOcclusionEnabled();
     }
 
     public void copyData(ChunkRenderContext context) {
@@ -178,6 +189,7 @@ public final class LevelSlice implements BlockAndTintGetter {
         this.originBlockZ = SectionPos.sectionToBlockCoord(context.getOrigin().getZ() - NEIGHBOR_CHUNK_RADIUS);
 
         this.volume = context.getVolume();
+        this.hasSkyLight = !this.level.dimension.hasNoSky();
 
         for (int x = 0; x < SECTION_ARRAY_LENGTH; x++) {
             for (int y = 0; y < SECTION_ARRAY_LENGTH; y++) {
@@ -198,8 +210,10 @@ public final class LevelSlice implements BlockAndTintGetter {
 
         this.unpackBlockData(this.blockArrays[sectionIndex], context, section);
 
-        this.lightArrays[sectionIndex][LightLayer.BLOCK.ordinal()] = section.getLightArray(LightLayer.BLOCK);
-        this.lightArrays[sectionIndex][LightLayer.SKY.ordinal()] = section.getLightArray(LightLayer.SKY);
+        this.lightArrays[sectionIndex][LightType.BLOCK.ordinal()] = section.getLightArray(LightType.BLOCK);
+        this.lightArrays[sectionIndex][LightType.SKY.ordinal()] = section.getLightArray(LightType.SKY);
+        this.sectionPresent[sectionIndex] = section.isPresent();
+        this.heightMaps[sectionIndex] = section.getHeightMap();
 
         this.blockEntityArrays[sectionIndex] = section.getBlockEntityMap();
         this.auxLightManager[sectionIndex] = section.getAuxLightManager();
@@ -208,41 +222,55 @@ public final class LevelSlice implements BlockAndTintGetter {
     }
 
     private void unpackBlockData(BlockState[] blockArray, ChunkRenderContext context, ClonedChunkSection section) {
-        if (section.getBlockData() == null) {
+        char[] data = section.getBlockData();
+
+        if (data == null) {
             Arrays.fill(blockArray, EMPTY_BLOCK_STATE);
             return;
         }
 
-        var container = PalettedContainerROExtension.of(section.getBlockData());
-
         SectionPos sectionPos = section.getPosition();
 
         if (sectionPos.equals(context.getOrigin())) {
-            container.sodium$unpack(blockArray);
+            for (int i = 0; i < SECTION_BLOCK_COUNT; i++) {
+                blockArray[i] = getStateForId(data[i]);
+            }
         } else {
             var bounds = context.getVolume();
 
-            int minBlockX = Math.max(bounds.minX(), sectionPos.minBlockX());
-            int maxBlockX = Math.min(bounds.maxX(), sectionPos.maxBlockX());
+            int minBlockX = Math.max(bounds.minX(), sectionPos.minBlockX()) & 15;
+            int maxBlockX = Math.min(bounds.maxX(), sectionPos.maxBlockX()) & 15;
 
-            int minBlockY = Math.max(bounds.minY(), sectionPos.minBlockY());
-            int maxBlockY = Math.min(bounds.maxY(), sectionPos.maxBlockY());
+            int minBlockY = Math.max(bounds.minY(), sectionPos.minBlockY()) & 15;
+            int maxBlockY = Math.min(bounds.maxY(), sectionPos.maxBlockY()) & 15;
 
-            int minBlockZ = Math.max(bounds.minZ(), sectionPos.minBlockZ());
-            int maxBlockZ = Math.min(bounds.maxZ(), sectionPos.maxBlockZ());
+            int minBlockZ = Math.max(bounds.minZ(), sectionPos.minBlockZ()) & 15;
+            int maxBlockZ = Math.min(bounds.maxZ(), sectionPos.maxBlockZ()) & 15;
 
-            container.sodium$unpack(blockArray, minBlockX & 15, minBlockY & 15, minBlockZ & 15,
-                    maxBlockX & 15, maxBlockY & 15, maxBlockZ & 15);
+            for (int y = minBlockY; y <= maxBlockY; y++) {
+                for (int z = minBlockZ; z <= maxBlockZ; z++) {
+                    for (int x = minBlockX; x <= maxBlockX; x++) {
+                        int index = getLocalBlockIndex(x, y, z);
+                        blockArray[index] = getStateForId(data[index]);
+                    }
+                }
+            }
         }
+    }
+
+    private static BlockState getStateForId(char id) {
+        BlockState state = Block.STATE_REGISTRY.get(id);
+        return state != null ? state : EMPTY_BLOCK_STATE;
     }
 
     public void reset() {
         // erase any pointers to resources we no longer need
         // no point in cleaning the pre-allocated arrays (such as block state storage) since we hold the
         // only reference.
-        for (int sectionIndex = 0; sectionIndex < SECTION_ARRAY_LENGTH; sectionIndex++) {
+        for (int sectionIndex = 0; sectionIndex < SECTION_ARRAY_SIZE; sectionIndex++) {
             Arrays.fill(this.lightArrays[sectionIndex], null);
 
+            this.heightMaps[sectionIndex] = null;
             this.blockEntityArrays[sectionIndex] = null;
             this.auxLightManager[sectionIndex] = null;
             this.blockEntityRenderDataArrays[sectionIndex] = null;
@@ -267,61 +295,98 @@ public final class LevelSlice implements BlockAndTintGetter {
                 [getLocalBlockIndex(relBlockX & 15, relBlockY & 15, relBlockZ & 15)];
     }
 
-    @Override
-    public @NonNull FluidState getFluidState(BlockPos pos) {
-        return this.getBlockState(pos)
-                .getFluidState();
-    }
+    public int getLight(LightType type, int blockX, int blockY, int blockZ) {
+        if (blockY < 0 || blockY >= 256) {
+            return type.defaultValue;
+        }
 
-    @Override
-    public @NonNull LevelLightEngine getLightEngine() {
-        // Not thread-safe to access lighting data from off-thread, even if Minecraft allows it.
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public int getBrightness(LightLayer type, BlockPos pos) {
-        if (!this.volume.isInside(pos.getX(), pos.getY(), pos.getZ())) {
+        if (!this.volume.isInside(blockX, blockY, blockZ)) {
             return 0;
         }
 
-        int relBlockX = pos.getX() - this.originBlockX;
-        int relBlockY = pos.getY() - this.originBlockY;
-        int relBlockZ = pos.getZ() - this.originBlockZ;
+        int relBlockX = blockX - this.originBlockX;
+        int relBlockY = blockY - this.originBlockY;
+        int relBlockZ = blockZ - this.originBlockZ;
 
-        var lightArray = this.lightArrays[getLocalSectionIndex(relBlockX >> 4, relBlockY >> 4, relBlockZ >> 4)][type.ordinal()];
+        int sectionIndex = getLocalSectionIndex(relBlockX >> 4, relBlockY >> 4, relBlockZ >> 4);
+        int localX = relBlockX & 15;
+        int localZ = relBlockZ & 15;
+
+        if (!this.sectionPresent[sectionIndex]) {
+            return blockY >= this.heightMaps[sectionIndex][localZ << 4 | localX] ? type.defaultValue : 0;
+        }
+
+        if (type == LightType.SKY && !this.hasSkyLight) {
+            return 0;
+        }
+
+        var lightArray = this.lightArrays[sectionIndex][type.ordinal()];
 
         if (lightArray == null) {
-            // If the array is null, it means the dimension for the current level does not support that light type
             return 0;
         }
 
-        return lightArray.get(relBlockX & 15, relBlockY & 15, relBlockZ & 15);
+        int index = getLocalBlockIndex(localX, relBlockY & 15, localZ);
+        int packed = lightArray[index >> 1];
+
+        return (index & 1) == 0 ? packed & 15 : (packed >> 4) & 15;
+    }
+
+    public int getBrightness(LightType type, BlockPos pos) {
+        return this.getBrightness(type, pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    public int getBrightness(LightType type, int blockX, int blockY, int blockZ) {
+        if (type == LightType.SKY && !this.hasSkyLight) {
+            return 0;
+        }
+
+        if (blockY < 0 || blockY >= 256) {
+            return type.defaultValue;
+        }
+
+        if (this.getBlockState(blockX, blockY, blockZ).getBlock().usesNeighborLight()) {
+            int max = 0;
+
+            for (Direction direction : DIRECTIONS) {
+                int light = this.getLight(type, blockX + direction.getOffsetX(), blockY + direction.getOffsetY(), blockZ + direction.getOffsetZ());
+
+                if (light > max) {
+                    max = light;
+                }
+
+                if (max >= 15) {
+                    return max;
+                }
+            }
+
+            return max;
+        }
+
+        return this.getLight(type, blockX, blockY, blockZ);
+    }
+
+    public int getRawBrightness(BlockPos pos, int ambientDarkness) {
+        int skyLight = this.getLight(LightType.SKY, pos.getX(), pos.getY(), pos.getZ()) - ambientDarkness;
+        int blockLight = this.getLight(LightType.BLOCK, pos.getX(), pos.getY(), pos.getZ());
+
+        return Math.max(blockLight, skyLight);
+    }
+
+    public int getLightColor(int blockX, int blockY, int blockZ, int blockLight) {
+        int sky = this.getBrightness(LightType.SKY, blockX, blockY, blockZ);
+        int block = this.getBrightness(LightType.BLOCK, blockX, blockY, blockZ);
+
+        if (block < blockLight) {
+            block = blockLight;
+        }
+
+        return sky << 20 | block << 4;
     }
 
     @Override
-    public int getRawBrightness(BlockPos pos, int ambientDarkness) {
-        if (!this.volume.isInside(pos.getX(), pos.getY(), pos.getZ())) {
-            return 0;
-        }
-
-        int relBlockX = pos.getX() - this.originBlockX;
-        int relBlockY = pos.getY() - this.originBlockY;
-        int relBlockZ = pos.getZ() - this.originBlockZ;
-
-        var lightArrays = this.lightArrays[getLocalSectionIndex(relBlockX >> 4, relBlockY >> 4, relBlockZ >> 4)];
-
-        var skyLightArray = lightArrays[LightLayer.SKY.ordinal()];
-        var blockLightArray = lightArrays[LightLayer.BLOCK.ordinal()];
-
-        int localBlockX = relBlockX & 15;
-        int localBlockY = relBlockY & 15;
-        int localBlockZ = relBlockZ & 15;
-
-        int skyLight = skyLightArray == null ? 0 : skyLightArray.get(localBlockX, localBlockY, localBlockZ) - ambientDarkness;
-        int blockLight = blockLightArray == null ? 0 : blockLightArray.get(localBlockX, localBlockY, localBlockZ);
-
-        return Math.max(blockLight, skyLight);
+    public int getLightColor(BlockPos pos, int blockLight) {
+        return this.getLightColor(pos.getX(), pos.getY(), pos.getZ(), blockLight);
     }
 
     @Override
@@ -348,11 +413,31 @@ public final class LevelSlice implements BlockAndTintGetter {
     }
 
     @Override
-    public CardinalLighting cardinalLighting() {
-        return this.level.cardinalLighting();
+    public boolean isAir(BlockPos pos) {
+        return this.getBlockState(pos).getBlock().getMaterial() == Material.AIR;
     }
 
     @Override
+    public Biome getBiome(BlockPos pos) {
+        return this.biomeSlice.getBiome(pos.getX(), pos.getZ());
+    }
+
+    @Override
+    public boolean isEmpty() {
+        return false;
+    }
+
+    @Override
+    public int getDirectSignal(BlockPos pos, Direction dir) {
+        BlockState blockState = this.getBlockState(pos);
+        return blockState.getBlock().getDirectSignal(this, pos, blockState, dir);
+    }
+
+    @Override
+    public WorldGeneratorType getGeneratorType() {
+        return this.level.getGeneratorType();
+    }
+
     public int getBlockTint(BlockPos pos, ColorResolver resolver) {
         return this.biomeColors.getColor(resolver, pos.getX(), pos.getY(), pos.getZ());
     }
@@ -361,16 +446,17 @@ public final class LevelSlice implements BlockAndTintGetter {
         return this.biomeColors.getBlendRadius() > 0;
     }
 
-    @Override
     public int getHeight() {
-        return this.level.getHeight();
+        return 256;
     }
 
-    @Override
     public int getMinY() {
-        return this.level.getMinY();
+        return 0;
     }
 
+    public ClientWorld getLevel() {
+        return this.level;
+    }
 
     public SodiumModelData getPlatformModelData(BlockPos pos) {
         if (!this.volume.isInside(pos.getX(), pos.getY(), pos.getZ())) {

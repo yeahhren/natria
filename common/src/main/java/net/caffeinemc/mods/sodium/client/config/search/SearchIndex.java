@@ -1,6 +1,7 @@
 package net.caffeinemc.mods.sodium.client.config.search;
 
-import net.minecraft.locale.Language;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resource.language.Language;
 
 public abstract class SearchIndex {
     private final Runnable registerCallback;
@@ -21,7 +22,7 @@ public abstract class SearchIndex {
     protected abstract SearchQuerySession createQuery();
 
     public SearchQuerySession startQuery() {
-        var currentLanguage = Language.getInstance();
+        var currentLanguage = Minecraft.getInstance().getLanguageManager().getLanguage();
         if (this.builtLanguage == null) {
             this.builtLanguage = currentLanguage;
             this.registerCallback.run();

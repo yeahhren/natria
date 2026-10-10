@@ -4,11 +4,13 @@ import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
 import net.caffeinemc.mods.sodium.client.util.color.BoxBlur;
 import net.caffeinemc.mods.sodium.client.util.color.BoxBlur.ColorBuffer;
 import net.caffeinemc.mods.sodium.client.world.cloned.ChunkRenderContext;
-import net.minecraft.util.Mth;
-import net.minecraft.world.level.ColorResolver;
-import net.minecraft.world.level.biome.Biome;
+import net.caffeinemc.mods.sodium.client.util.Mth;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.biome.Biome;
 
 public class LevelColorCache {
+    public static final int VANILLA_BLEND_RADIUS = 1;
+
     private static final int NEIGHBOR_BLOCK_RADIUS = 2;
     private final LevelBiomeSlice biomeData;
 
@@ -18,6 +20,8 @@ public class LevelColorCache {
     private final int blendRadius;
 
     private final ColorBuffer tempColorBuffer;
+
+    private final BlockPos.Mutable cursor = new BlockPos.Mutable();
 
     private int minBlockX, minBlockY, minBlockZ;
     private int maxBlockX, maxBlockY, maxBlockZ;
@@ -93,12 +97,12 @@ public class LevelColorCache {
 
         for (int blockZ = minBlockZ; blockZ <= maxBlockZ; blockZ++) {
             for (int blockX = minBlockX; blockX <= maxBlockX; blockX++) {
-                Biome biome = this.biomeData.getBiome(blockX, blockY, blockZ).value();
+                Biome biome = this.biomeData.getBiome(blockX, blockZ);
 
                 int relBlockX = blockX - minBlockX;
                 int relBlockZ = blockZ - minBlockZ;
 
-                buffer.set(relBlockX, relBlockZ, resolver.getColor(biome, blockX, blockZ));
+                buffer.set(relBlockX, relBlockZ, resolver.getColor(biome, this.cursor.set(blockX, blockY, blockZ)));
             }
         }
 

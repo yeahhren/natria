@@ -1,16 +1,16 @@
 package net.caffeinemc.mods.sodium.client.render.chunk.occlusion;
 
 
-import net.minecraft.client.renderer.chunk.VisibilitySet;
+import net.minecraft.client.render.world.OcclusionData;
 import org.jspecify.annotations.NonNull;
 
 public class VisibilityEncoding {
-    public static long encode(@NonNull VisibilitySet occlusionData) {
+    public static long encode(@NonNull OcclusionData occlusionData) {
         long visibilityData = 0;
 
         for (int from = 0; from < GraphDirection.COUNT; from++) {
             for (int to = 0; to < GraphDirection.COUNT; to++) {
-                if (occlusionData.visibilityBetween(GraphDirection.toEnum(from), GraphDirection.toEnum(to))) {
+                if (occlusionData.isVisible(GraphDirection.toEnum(from), GraphDirection.toEnum(to))) {
                     visibilityData |= 1L << bit(from, to);
                 }
             }

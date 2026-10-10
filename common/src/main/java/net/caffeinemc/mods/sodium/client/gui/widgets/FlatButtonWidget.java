@@ -1,17 +1,18 @@
 package net.caffeinemc.mods.sodium.client.gui.widgets;
 
-import com.mojang.blaze3d.platform.InputConstants;
+import net.caffeinemc.mods.sodium.client.gui.Texts;
+import net.caffeinemc.mods.sodium.client.gui.input.InputConstants;
 import net.caffeinemc.mods.sodium.client.gui.ButtonTheme;
 import net.caffeinemc.mods.sodium.client.gui.Colors;
 import net.caffeinemc.mods.sodium.client.gui.Layout;
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
-import net.minecraft.client.gui.ComponentPath;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
-import net.minecraft.client.gui.navigation.FocusNavigationEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
+import net.caffeinemc.mods.sodium.client.gui.components.ComponentPath;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
+import net.caffeinemc.mods.sodium.client.gui.components.Renderable;
+import net.caffeinemc.mods.sodium.client.gui.components.FocusNavigationEvent;
+import net.caffeinemc.mods.sodium.client.gui.input.KeyEvent;
+import net.caffeinemc.mods.sodium.client.gui.input.MouseButtonEvent;
+import net.minecraft.text.Text;
 import org.jspecify.annotations.Nullable;
 
 public class FlatButtonWidget extends AbstractWidget implements Renderable {
@@ -24,13 +25,13 @@ public class FlatButtonWidget extends AbstractWidget implements Renderable {
     private final boolean drawFrame;
     private final boolean leftAlign;
     private final ButtonTheme theme;
-    private final Component label;
+    private final Text label;
 
     private boolean selected;
     private boolean enabled = true;
     private boolean visible = true;
 
-    public FlatButtonWidget(Dim2i dim, Component label, Runnable action, boolean drawBackground, boolean drawFrame, boolean leftAlign, ButtonTheme theme) {
+    public FlatButtonWidget(Dim2i dim, Text label, Runnable action, boolean drawBackground, boolean drawFrame, boolean leftAlign, ButtonTheme theme) {
         super(dim);
         this.label = label;
         this.action = action;
@@ -40,15 +41,15 @@ public class FlatButtonWidget extends AbstractWidget implements Renderable {
         this.theme = theme;
     }
 
-    public FlatButtonWidget(Dim2i dim, Component label, Runnable action, boolean drawBackground, boolean leftAlign, ButtonTheme theme) {
+    public FlatButtonWidget(Dim2i dim, Text label, Runnable action, boolean drawBackground, boolean leftAlign, ButtonTheme theme) {
         this(dim, label, action, drawBackground, !drawBackground, leftAlign, theme);
     }
 
-    public FlatButtonWidget(Dim2i dim, Component label, Runnable action, boolean drawBackground, boolean leftAlign) {
+    public FlatButtonWidget(Dim2i dim, Text label, Runnable action, boolean drawBackground, boolean leftAlign) {
         this(dim, label, action, drawBackground, leftAlign, DEFAULT_THEME);
     }
 
-    public FlatButtonWidget(Dim2i dim, Component label, Runnable action, boolean drawBackground, boolean drawFrame, boolean leftAlign) {
+    public FlatButtonWidget(Dim2i dim, Text label, Runnable action, boolean drawBackground, boolean drawFrame, boolean leftAlign) {
         this(dim, label, action, drawBackground, drawFrame, leftAlign, DEFAULT_THEME);
     }
 
@@ -68,9 +69,9 @@ public class FlatButtonWidget extends AbstractWidget implements Renderable {
         }
 
         if (this.label != null) {
-            Component rendered = this.getRenderedLabel();
-            int strWidth = this.font.width(rendered);
-            this.drawString(graphics, rendered, this.leftAlign ? this.getX() + Layout.TEXT_LEFT_PADDING : (this.getCenterX() - (strWidth / 2)), this.getCenterY() - this.font.lineHeight / 2, textColor);
+            Text rendered = this.getRenderedLabel();
+            int strWidth = Texts.width(this.font, rendered);
+            this.drawString(graphics, rendered, this.leftAlign ? this.getX() + Layout.TEXT_LEFT_PADDING : (this.getCenterX() - (strWidth / 2)), this.getCenterY() - this.font.fontHeight / 2, textColor);
         }
 
         if (this.enabled && this.selected) {
@@ -86,7 +87,7 @@ public class FlatButtonWidget extends AbstractWidget implements Renderable {
         return this.enabled ? this.theme.themeLighter : this.theme.themeDarker;
     }
 
-    protected Component getRenderedLabel() {
+    protected Text getRenderedLabel() {
         return this.label;
     }
 

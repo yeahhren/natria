@@ -1,20 +1,20 @@
 package net.caffeinemc.mods.sodium.client.render.chunk.terrain;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.renderpearl.api.textures.GpuTextureView;
+import net.caffeinemc.mods.sodium.client.gpu.api.textures.GpuTextureView;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
-import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.render.block.BlockLayer;
+import net.minecraft.client.render.texture.TextureAtlas;
+
+import java.util.Locale;
 
 public class TerrainRenderPass {
     @Deprecated(forRemoval = true)
-    private final ChunkSectionLayer renderType;
+    private final BlockLayer renderType;
 
     private final boolean isTranslucent;
     private final boolean fragmentDiscard;
 
-    public TerrainRenderPass(ChunkSectionLayer renderType, boolean isTranslucent, boolean allowFragmentDiscard) {
+    public TerrainRenderPass(BlockLayer renderType, boolean isTranslucent, boolean allowFragmentDiscard) {
         this.renderType = renderType;
 
         this.isTranslucent = isTranslucent;
@@ -29,15 +29,13 @@ public class TerrainRenderPass {
         return this.fragmentDiscard;
     }
 
-    public RenderPipeline getPipeline() {
-        return this.renderType.pipeline(false);
-    }
+    private static final GpuTextureView BLOCK_ATLAS = GpuTextureView.of(() -> Minecraft.getInstance().getTextureManager().get(TextureAtlas.BLOCKS_LOCATION).getGlId());
 
-    public RenderTarget getTarget() {
-        return Minecraft.getInstance().gameRenderer.mainRenderTarget();
+    public String getName() {
+        return this.renderType.name().toLowerCase(Locale.ROOT);
     }
 
     public GpuTextureView getAtlas() {
-        return Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
+        return BLOCK_ATLAS;
     }
 }

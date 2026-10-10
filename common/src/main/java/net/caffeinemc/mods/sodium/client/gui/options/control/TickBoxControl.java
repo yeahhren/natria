@@ -1,17 +1,17 @@
 package net.caffeinemc.mods.sodium.client.gui.options.control;
 
-import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.cursor.CursorTypes;
+import net.caffeinemc.mods.sodium.client.gui.input.InputConstants;
+import net.caffeinemc.mods.sodium.client.gui.cursor.CursorTypes;
 import net.caffeinemc.mods.sodium.client.config.structure.BooleanOption;
 import net.caffeinemc.mods.sodium.client.config.structure.StatefulOption;
 import net.caffeinemc.mods.sodium.client.gui.ColorTheme;
 import net.caffeinemc.mods.sodium.client.gui.Colors;
 import net.caffeinemc.mods.sodium.client.gui.Layout;
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screen.Screen;
+import net.caffeinemc.mods.sodium.client.gui.input.KeyEvent;
+import net.caffeinemc.mods.sodium.client.gui.input.MouseButtonEvent;
 
 public class TickBoxControl implements Control {
     private final BooleanOption option;

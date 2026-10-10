@@ -1,18 +1,19 @@
 package net.caffeinemc.mods.sodium.client.gui.options.control;
 
-import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.cursor.CursorTypes;
+import net.caffeinemc.mods.sodium.client.gui.Texts;
+import net.caffeinemc.mods.sodium.client.gui.input.InputConstants;
+import net.caffeinemc.mods.sodium.client.gui.cursor.CursorTypes;
 import net.caffeinemc.mods.sodium.client.config.structure.IntegerOption;
 import net.caffeinemc.mods.sodium.client.config.structure.StatefulOption;
 import net.caffeinemc.mods.sodium.client.gui.ColorTheme;
 import net.caffeinemc.mods.sodium.client.gui.Colors;
 import net.caffeinemc.mods.sodium.client.gui.Layout;
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.util.Mth;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screen.Screen;
+import net.caffeinemc.mods.sodium.client.gui.input.KeyEvent;
+import net.caffeinemc.mods.sodium.client.gui.input.MouseButtonEvent;
+import net.caffeinemc.mods.sodium.client.util.Mth;
 
 public class SliderControl implements Control {
     private final IntegerOption option;
@@ -75,7 +76,7 @@ public class SliderControl implements Control {
                 label = this.formatDisabledControlValue(label);
             }
 
-            int labelWidth = this.font.width(label);
+            int labelWidth = Texts.width(this.font, label);
 
             // render the label first and then the slider to prevent the highlight rect from darkening the slider
             super.extractRenderState(graphics, mouseX, mouseY, delta);

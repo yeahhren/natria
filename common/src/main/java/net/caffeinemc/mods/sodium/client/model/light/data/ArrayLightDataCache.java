@@ -1,8 +1,8 @@
 package net.caffeinemc.mods.sodium.client.model.light.data;
 
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
-import net.minecraft.core.SectionPos;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.caffeinemc.mods.sodium.client.util.SectionPos;
+import net.minecraft.world.WorldView;
 import java.util.Arrays;
 
 /**
@@ -18,7 +18,7 @@ public class ArrayLightDataCache extends LightDataAccess {
 
     private int xOffset, yOffset, zOffset;
 
-    public ArrayLightDataCache(BlockAndTintGetter level) {
+    public ArrayLightDataCache(WorldView level) {
         this.level = level;
         this.light = new int[BLOCK_LENGTH * BLOCK_LENGTH * BLOCK_LENGTH];
     }

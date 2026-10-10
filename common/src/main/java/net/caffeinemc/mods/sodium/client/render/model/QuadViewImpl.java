@@ -23,12 +23,10 @@ import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFacing;
 import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFlags;
 import net.caffeinemc.mods.sodium.client.render.helper.GeometryHelper;
 import net.caffeinemc.mods.sodium.client.render.helper.NormalHelper;
-import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
-import net.minecraft.client.renderer.item.ItemStackRenderState;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.core.Direction;
-import net.minecraft.util.TriState;
+import net.minecraft.client.render.block.BlockLayer;
+import net.minecraft.client.render.texture.TextureAtlasSprite;
+import net.minecraft.util.math.Direction;
+import net.caffeinemc.mods.sodium.client.util.TriState;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
@@ -96,7 +94,7 @@ public class QuadViewImpl implements ModelQuadView {
     }
 
     @Nullable
-    public ChunkSectionLayer getRenderType() {
+    public BlockLayer getRenderType() {
         return EncodingFormat.chunkLayer(this.data[this.baseIndex + HEADER_BITS]);
     }
 
@@ -112,8 +110,8 @@ public class QuadViewImpl implements ModelQuadView {
         return EncodingFormat.ambientOcclusion(this.data[this.baseIndex + HEADER_BITS]);
     }
 
-    public ItemStackRenderState.@Nullable FoilType glint() {
-        return EncodingFormat.foilType(this.data[this.baseIndex + HEADER_BITS]);
+    public boolean diffuseShade() {
+        return EncodingFormat.diffuseShade(this.data[this.baseIndex + HEADER_BITS]);
     }
 
     public SodiumShadeMode getShadeMode() {
@@ -298,19 +296,7 @@ public class QuadViewImpl implements ModelQuadView {
         return EncodingFormat.quadAtlas(this.data[this.baseIndex + HEADER_BITS]);
     }
 
-    public RenderType itemRenderType() {
-        return EncodingFormat.itemRenderType(this.data[this.baseIndex + HEADER_BITS]);
-    }
-
     public boolean animated() {
         return EncodingFormat.animated(this.data[this.baseIndex + HEADER_BITS]);
-    }
-
-    public RenderType itemGlintRenderType() {
-        return EncodingFormat.itemGlintRenderType(this.data[this.baseIndex + HEADER_BITS]);
-    }
-
-    public RenderType itemGlintSpecialRenderType() {
-        return EncodingFormat.itemGlintSpecialRenderType(this.data[this.baseIndex + HEADER_BITS]);
     }
 }

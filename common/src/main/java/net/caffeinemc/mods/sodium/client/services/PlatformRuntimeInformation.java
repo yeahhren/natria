@@ -1,9 +1,6 @@
 package net.caffeinemc.mods.sodium.client.services;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.QuadInstance;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.render.model.block.BakedQuad;
 
 import java.nio.file.Path;
 

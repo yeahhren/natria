@@ -1,25 +1,27 @@
 package net.caffeinemc.mods.sodium.client.gui.options.control;
 
-import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.cursor.CursorTypes;
+import net.caffeinemc.mods.sodium.client.gui.input.InputConstants;
+import net.caffeinemc.mods.sodium.client.gui.cursor.CursorTypes;
 import net.caffeinemc.mods.sodium.client.config.structure.ExternalButtonOption;
 import net.caffeinemc.mods.sodium.client.config.structure.Option;
 import net.caffeinemc.mods.sodium.client.gui.ColorTheme;
 import net.caffeinemc.mods.sodium.client.gui.Colors;
 import net.caffeinemc.mods.sodium.client.gui.Layout;
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
+import net.caffeinemc.mods.sodium.client.gui.Texts;
+import net.minecraft.text.Formatting;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screen.Screen;
+import net.caffeinemc.mods.sodium.client.gui.input.KeyEvent;
+import net.caffeinemc.mods.sodium.client.gui.input.MouseButtonEvent;
+import net.minecraft.text.Text;
+import net.minecraft.text.TranslatableText;
+import net.minecraft.text.LiteralText;
 
 import java.util.function.Consumer;
 
 public class ExternalButtonControl implements Control {
-    public static final Component BASE_BUTTON_TEXT = Component.translatable("sodium.options.open_external_page_button");
+    public static final Text BASE_BUTTON_TEXT = new TranslatableText("sodium.options.open_external_page_button");
     public static final String EXTERNAL_PAGE_PREFIX = "▶ ";
 
     private final ExternalButtonOption option;
@@ -45,14 +47,14 @@ public class ExternalButtonControl implements Control {
         return Layout.BUTTON_LONG;
     }
 
-    public static Component formatExternalButtonText(boolean enabled, ColorTheme theme) {
+    public static Text formatExternalButtonText(boolean enabled, ColorTheme theme) {
         if (enabled) {
-            var enabledText = Component.empty();
-            enabledText.append(BASE_BUTTON_TEXT.copy().withStyle(ChatFormatting.UNDERLINE));
-            enabledText.append(Component.literal(" >").copy().withStyle(Style.EMPTY.withColor(theme.theme)));
+            var enabledText = new LiteralText("");
+            enabledText.append(Texts.withStyle(BASE_BUTTON_TEXT.copy(), Formatting.UNDERLINE));
+            enabledText.append(Texts.withColor(new LiteralText(" >"), theme.theme));
             return enabledText;
         } else {
-            return BASE_BUTTON_TEXT.copy().withStyle(ChatFormatting.STRIKETHROUGH, ChatFormatting.GRAY);
+            return Texts.withStyle(BASE_BUTTON_TEXT.copy(), Formatting.STRIKETHROUGH, Formatting.GRAY);
         }
     }
 
@@ -78,10 +80,10 @@ public class ExternalButtonControl implements Control {
         public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
             super.extractRenderState(graphics, mouseX, mouseY, delta);
 
-            Component buttonText = formatExternalButtonText(this.option.isEnabled(), this.theme);
+            Text buttonText = formatExternalButtonText(this.option.isEnabled(), this.theme);
 
             this.drawString(graphics, buttonText,
-                    this.getLimitX() - Layout.OPTION_TEXT_SIDE_PADDING - this.font.width(buttonText),
+                    this.getLimitX() - Layout.OPTION_TEXT_SIDE_PADDING - Texts.width(this.font, buttonText),
                     this.getCenterY() + Layout.REGULAR_TEXT_BASELINE_OFFSET,
                     Colors.FOREGROUND);
 

@@ -2,7 +2,7 @@ package net.caffeinemc.mods.sodium.client.render.chunk.lists;
 
 import net.caffeinemc.mods.sodium.client.render.chunk.occlusion.OcclusionCuller;
 import net.caffeinemc.mods.sodium.client.render.viewport.Viewport;
-import net.minecraft.util.Mth;
+import net.caffeinemc.mods.sodium.client.util.Mth;
 
 public abstract class AbstractSectionVisitor implements OcclusionCuller.GraphOcclusionVisitor {
     protected final boolean isFrustumTested;

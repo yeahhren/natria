@@ -18,8 +18,8 @@ package net.caffeinemc.mods.sodium.client.render.texture;
 
 import net.caffeinemc.mods.sodium.client.model.quad.ModelQuadView;
 import net.caffeinemc.mods.sodium.client.render.model.SodiumQuadAtlas;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.render.texture.TextureAtlasSprite;
+import net.minecraft.resource.Identifier;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,7 +43,7 @@ public class SodiumSpriteFinderImpl implements SodiumSpriteFinder {
     private final SodiumQuadAtlas atlas;
     private int badSpriteCount = 0;
 
-    public SodiumSpriteFinderImpl(Map<Identifier, TextureAtlasSprite> sprites, TextureAtlasSprite missingSprite, SodiumQuadAtlas atlas) {
+    public SodiumSpriteFinderImpl(Map<String, TextureAtlasSprite> sprites, TextureAtlasSprite missingSprite, SodiumQuadAtlas atlas) {
         this.root = new Node(0.5f, 0.5f, 0.25f);
         this.missingSprite = missingSprite;
         this.atlas = atlas;
@@ -96,21 +96,21 @@ public class SodiumSpriteFinderImpl implements SodiumSpriteFinder {
         static final float EPS = 0.00001f;
 
         void add(TextureAtlasSprite sprite) {
-            if (sprite.getU0() < 0 - EPS || sprite.getU1() > 1 + EPS || sprite.getV0() < 0 - EPS || sprite.getV1() > 1 + EPS) {
+            if (sprite.getUMin() < 0 - EPS || sprite.getUMax() > 1 + EPS || sprite.getVMin() < 0 - EPS || sprite.getVMax() > 1 + EPS) {
                 // Sprite has broken bounds. This SHOULD NOT happen, but in the past some mods have broken this.
                 // Prefer failing with a log warning rather than risking a stack overflow.
                 if (SodiumSpriteFinderImpl.this.badSpriteCount++ < 5) {
                     String errorMessage = "SpriteFinderImpl: Skipping sprite {} with broken bounds [{}, {}]x[{}, {}]. Sprite bounds should be between 0 and 1.";
-                    LOGGER.error(errorMessage, sprite.contents().name(), sprite.getU0(), sprite.getU1(), sprite.getV0(), sprite.getV1());
+                    LOGGER.error(errorMessage, sprite.getName(), sprite.getUMin(), sprite.getUMax(), sprite.getVMin(), sprite.getVMax());
                 }
 
                 return;
             }
 
-            final boolean lowU = sprite.getU0() < this.midU - EPS;
-            final boolean highU = sprite.getU1() > this.midU + EPS;
-            final boolean lowV = sprite.getV0() < this.midV - EPS;
-            final boolean highV = sprite.getV1() > this.midV + EPS;
+            final boolean lowU = sprite.getUMin() < this.midU - EPS;
+            final boolean highU = sprite.getUMax() > this.midU + EPS;
+            final boolean lowV = sprite.getVMin() < this.midV - EPS;
+            final boolean highV = sprite.getVMax() > this.midV + EPS;
 
             if (lowU && lowV) {
                 this.lowLow = this.addInner(sprite, this.lowLow, -1, -1);

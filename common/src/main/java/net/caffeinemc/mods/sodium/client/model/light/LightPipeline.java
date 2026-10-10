@@ -2,8 +2,8 @@ package net.caffeinemc.mods.sodium.client.model.light;
 
 import net.caffeinemc.mods.sodium.client.model.light.data.QuadLightData;
 import net.caffeinemc.mods.sodium.client.model.quad.ModelQuadView;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -21,5 +21,5 @@ public interface LightPipeline {
      * @param shade True if the block is shaded by ambient occlusion
      * @param enhanced Whether the quad should use normal-based irregular lighting
      */
-    void calculate(ModelQuadView quad, BlockPos pos, QuadLightData out, Direction cullFace, Direction lightFace, @Nullable Direction shadeDirectionOverride, boolean enhanced);
+    void calculate(ModelQuadView quad, BlockPos pos, QuadLightData out, Direction cullFace, Direction lightFace, @Nullable Direction shadeDirectionOverride, boolean shade, boolean enhanced);
 }

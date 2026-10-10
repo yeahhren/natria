@@ -18,6 +18,20 @@ tasks.withType<GenerateModuleMetadata>().configureEach {
 }
 
 repositories {
+    mavenCentral()
+
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Clover Client"
+                url = uri("https://maven.cloverclient.com/releases")
+            }
+        }
+        filter {
+            includeGroup("pl.tomgirl")
+        }
+    }
+
     exclusiveContent {
         forRepository {
             maven {
@@ -41,4 +55,9 @@ repositories {
             includeGroup("org.parchmentmc.data")
         }
     }
+}
+
+configurations.configureEach {
+    resolutionStrategy.force("com.google.guava:guava:17.0")
+    exclude(group = "org.lwjgl.lwjgl")
 }

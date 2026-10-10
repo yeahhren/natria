@@ -10,9 +10,10 @@
     "requireAnnotations": true
   },
   "client": [
-    "FeatureRenderDispatcherMixin",
-    "ItemFeatureRendererAccessor",
-    "MutableQuadViewImplMixin",
-    "QuadViewImplMixin"
+    "MixinBakedModel",
+    "MixinBlockModelRenderer",
+    "MixinItemRenderer",
+    "MixinMutableQuadViewImpl",
+    "MixinQuadViewImpl"
   ]
 }

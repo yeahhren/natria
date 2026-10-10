@@ -1,11 +1,11 @@
 package net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.impl;
 
-import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import net.caffeinemc.mods.sodium.client.gpu.api.GpuFormat;
+import net.caffeinemc.mods.sodium.client.gpu.api.vertex.VertexFormat;
 import net.caffeinemc.mods.sodium.api.util.ColorARGB;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexType;
-import net.minecraft.util.Mth;
+import net.caffeinemc.mods.sodium.client.util.Mth;
 import net.caffeinemc.mods.sodium.api.memory.MemoryIntrinsics;
 
 public class CompactChunkVertex implements ChunkVertexType {

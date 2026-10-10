@@ -3,9 +3,9 @@ package net.caffeinemc.mods.sodium.client.config.structure;
 import net.caffeinemc.mods.sodium.client.config.value.DependentValue;
 import net.caffeinemc.mods.sodium.client.gui.options.control.Control;
 import net.caffeinemc.mods.sodium.client.gui.options.control.ExternalButtonControl;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.text.Text;
+import net.minecraft.resource.Identifier;
 
 import java.util.Collection;
 import java.util.function.Consumer;
@@ -16,9 +16,9 @@ public class ExternalButtonOption extends StaticOption {
     public ExternalButtonOption(
             Identifier id,
             Collection<Identifier> dependencies,
-            Component name,
+            Text name,
             DependentValue<Boolean> enabled,
-            Component tooltip,
+            Text tooltip,
             Consumer<Screen> currentScreenConsumer
     ) {
         super(id, dependencies, name, enabled, tooltip);

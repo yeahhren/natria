@@ -7,8 +7,8 @@ import net.caffeinemc.mods.sodium.api.config.option.OptionBinding;
 import net.caffeinemc.mods.sodium.api.config.option.OptionImpact;
 import net.caffeinemc.mods.sodium.client.config.value.DependentValue;
 import net.caffeinemc.mods.sodium.client.config.value.DynamicValue;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.text.Text;
+import net.minecraft.resource.Identifier;
 
 import java.util.Collection;
 import java.util.Set;
@@ -17,7 +17,7 @@ import java.util.function.Function;
 
 public abstract class StatefulOption<V> extends Option {
     final StorageEventHandler storage;
-    final Function<V, Component> tooltipProvider;
+    final Function<V, Text> tooltipProvider;
     final OptionImpact impact;
     final Set<Identifier> flags;
     final DependentValue<V> defaultValue;
@@ -35,10 +35,10 @@ public abstract class StatefulOption<V> extends Option {
     StatefulOption(
             Identifier id,
             Collection<Identifier> dependencies,
-            Component name,
+            Text name,
             DependentValue<Boolean> enabled,
             StorageEventHandler storage,
-            Function<V, Component> tooltipProvider,
+            Function<V, Text> tooltipProvider,
             OptionImpact impact,
             Set<Identifier> flags,
             DependentValue<V> defaultValue,
@@ -57,7 +57,7 @@ public abstract class StatefulOption<V> extends Option {
         this.applyHook = applyHook;
 
         if (applyHook != null) {
-            this.applyHookId = Identifier.fromNamespaceAndPath("__meta__", "apply_hook_" + id.getNamespace() + "_" + id.getPath());
+            this.applyHookId = new Identifier("__meta__", "apply_hook_" + id.getNamespace() + "_" + id.getPath());
         } else {
             this.applyHookId = null;
         }
@@ -153,7 +153,7 @@ public abstract class StatefulOption<V> extends Option {
     }
 
     @Override
-    public Component getTooltip() {
+    public Text getTooltip() {
         return this.tooltipProvider.apply(this.getValidatedValue());
     }
 
@@ -166,7 +166,7 @@ public abstract class StatefulOption<V> extends Option {
         return this.storage;
     }
 
-    public Function<V, Component> getTooltipProvider() {
+    public Function<V, Text> getTooltipProvider() {
         return this.tooltipProvider;
     }
 

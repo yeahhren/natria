@@ -16,7 +16,7 @@
 
 package net.caffeinemc.mods.sodium.client.render.helper;
 
-import net.minecraft.core.Direction;
+import net.minecraft.util.math.Direction;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
@@ -39,7 +39,7 @@ public final class ModelHelper {
      * Use {@link #faceFromIndex(int)} to retrieve encoded face.
      */
     public static int toFaceIndex(@Nullable Direction face) {
-        return face == null ? NULL_FACE_ID : face.get3DDataValue();
+        return face == null ? NULL_FACE_ID : face.ordinal();
     }
 
     /**

@@ -11,4 +11,8 @@ layout(std140) uniform u_Globals {
 
     float u_FadePeriodInv;
     bool u_UseRGSS;
+    int u_FogMode;
+    float u_FogDensity;
+
+    vec2 u_ScreenTexelSize;
 };

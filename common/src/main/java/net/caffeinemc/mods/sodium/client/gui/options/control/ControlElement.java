@@ -6,13 +6,12 @@ import net.caffeinemc.mods.sodium.client.gui.Colors;
 import net.caffeinemc.mods.sodium.client.gui.Layout;
 import net.caffeinemc.mods.sodium.client.gui.widgets.AbstractWidget;
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.ComponentPath;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.navigation.FocusNavigationEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
+import net.caffeinemc.mods.sodium.client.gui.Texts;
+import net.minecraft.text.Formatting;
+import net.caffeinemc.mods.sodium.client.gui.components.ComponentPath;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
+import net.caffeinemc.mods.sodium.client.gui.components.FocusNavigationEvent;
+import net.minecraft.text.Text;
 import org.jspecify.annotations.Nullable;
 
 public abstract class ControlElement extends AbstractWidget {
@@ -45,12 +44,12 @@ public abstract class ControlElement extends AbstractWidget {
         String label;
         if (this.getOption().isEnabled()) {
             if (this.getOption().hasChanged()) {
-                label = ChatFormatting.ITALIC + name;
+                label = Formatting.ITALIC + name;
             } else {
-                label = ChatFormatting.WHITE + name;
+                label = Formatting.WHITE + name;
             }
         } else {
-            label = String.valueOf(ChatFormatting.GRAY) + ChatFormatting.STRIKETHROUGH + name;
+            label = String.valueOf(Formatting.GRAY) + Formatting.STRIKETHROUGH + name;
         }
 
         this.hovered = this.isMouseOver(mouseX, mouseY);
@@ -63,10 +62,8 @@ public abstract class ControlElement extends AbstractWidget {
         }
     }
 
-    protected MutableComponent formatDisabledControlValue(Component value) {
-        return value.copy().withStyle(Style.EMPTY
-                .withColor(ChatFormatting.GRAY)
-                .withItalic(true));
+    protected Text formatDisabledControlValue(Text value) {
+        return Texts.withStyle(value.copy(), Formatting.GRAY, Formatting.ITALIC);
     }
 
     protected String truncateLabelToFit(String name) {

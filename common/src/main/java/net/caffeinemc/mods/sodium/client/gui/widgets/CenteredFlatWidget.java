@@ -1,17 +1,17 @@
 package net.caffeinemc.mods.sodium.client.gui.widgets;
 
-import com.mojang.blaze3d.platform.InputConstants;
+import net.caffeinemc.mods.sodium.client.gui.input.InputConstants;
 import net.caffeinemc.mods.sodium.client.gui.ButtonTheme;
 import net.caffeinemc.mods.sodium.client.gui.ColorTheme;
 import net.caffeinemc.mods.sodium.client.gui.Colors;
 import net.caffeinemc.mods.sodium.client.gui.Layout;
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
-import net.minecraft.client.gui.ComponentPath;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.navigation.FocusNavigationEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
+import net.caffeinemc.mods.sodium.client.gui.components.ComponentPath;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
+import net.caffeinemc.mods.sodium.client.gui.components.FocusNavigationEvent;
+import net.caffeinemc.mods.sodium.client.gui.input.KeyEvent;
+import net.caffeinemc.mods.sodium.client.gui.input.MouseButtonEvent;
+import net.minecraft.text.Text;
 import org.jspecify.annotations.Nullable;
 
 public abstract class CenteredFlatWidget extends AbstractWidget {
@@ -22,10 +22,10 @@ public abstract class CenteredFlatWidget extends AbstractWidget {
     private boolean enabled = true;
     private boolean visible = true;
 
-    private final Component label;
-    private final Component subtitle;
+    private final Text label;
+    private final Text subtitle;
 
-    public CenteredFlatWidget(Dim2i dim, Component label, Component subtitle, boolean isSelectable, ColorTheme theme) {
+    public CenteredFlatWidget(Dim2i dim, Text label, Text subtitle, boolean isSelectable, ColorTheme theme) {
         super(dim);
         this.label = label;
         this.subtitle = subtitle;
@@ -33,7 +33,7 @@ public abstract class CenteredFlatWidget extends AbstractWidget {
         this.theme = new ButtonTheme(theme, Colors.BACKGROUND_HIGHLIGHT, Colors.BACKGROUND_DEFAULT, Colors.BACKGROUND_LIGHT);
     }
 
-    public CenteredFlatWidget(Dim2i dim, Component label, boolean isSelectable, ColorTheme theme) {
+    public CenteredFlatWidget(Dim2i dim, Text label, boolean isSelectable, ColorTheme theme) {
         this(dim, label, null, isSelectable, theme);
     }
 
@@ -65,10 +65,10 @@ public abstract class CenteredFlatWidget extends AbstractWidget {
         int textOffset = this.renderIcon(graphics, textColor);
 
         if (this.subtitle == null) {
-            this.drawString(graphics, this.truncateToFitWidth(this.label, textOffset), x1 + textOffset, (int) Math.ceil(((y1 + (this.getTextBoxHeight() - this.font.lineHeight) * 0.5f))), textColor);
+            this.drawString(graphics, this.truncateToFitWidth(this.label, textOffset), x1 + textOffset, (int) Math.ceil(((y1 + (this.getTextBoxHeight() - this.font.fontHeight) * 0.5f))), textColor);
         } else {
             var center = y1 + this.getTextBoxHeight() * 0.5f;
-            this.drawString(graphics, this.truncateToFitWidth(this.label, textOffset), x1 + textOffset, (int) Math.ceil(center - (this.font.lineHeight + Layout.TEXT_LINE_SPACING * 0.5f)), textColor);
+            this.drawString(graphics, this.truncateToFitWidth(this.label, textOffset), x1 + textOffset, (int) Math.ceil(center - (this.font.fontHeight + Layout.TEXT_LINE_SPACING * 0.5f)), textColor);
             this.drawString(graphics, this.truncateToFitWidth(this.subtitle, textOffset), x1 + textOffset, (int) Math.ceil(center + Layout.TEXT_LINE_SPACING * 0.5f), textColor);
         }
 
@@ -85,7 +85,7 @@ public abstract class CenteredFlatWidget extends AbstractWidget {
         return Layout.TEXT_LEFT_PADDING;
     }
 
-    private String truncateToFitWidth(Component text, int iconOffset) {
+    private String truncateToFitWidth(Text text, int iconOffset) {
         return this.truncateTextToFit(text.getString(), this.getWidth() - Layout.PAGE_ENTRY_LABEL_END_PADDING - iconOffset);
     }
 

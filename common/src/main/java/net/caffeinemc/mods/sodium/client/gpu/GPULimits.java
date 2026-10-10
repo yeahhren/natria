@@ -1,6 +1,6 @@
 package net.caffeinemc.mods.sodium.client.gpu;
 
-import net.minecraft.util.Util;
+import org.lwjgl.system.Platform;
 
 public class GPULimits {
     public static int getSubTexelPrecisionBits() {
@@ -9,7 +9,7 @@ public class GPULimits {
         // rule seems to be when using OpenGL on macOS, where it appears to arbitrarily limit the precision to 4 bits
         // *even if* the hardware is capable of better.
         // TODO: On Vulkan, this can be explicitly queried. However, it is a pain right now.
-        if (Util.getPlatform() == Util.OS.OSX) {
+        if (Platform.get() == Platform.MACOSX) {
             return 4;
         } else {
             return 8;

@@ -6,13 +6,11 @@ import net.caffeinemc.mods.sodium.client.model.light.data.QuadLightData;
 import net.caffeinemc.mods.sodium.client.model.quad.ModelQuadView;
 import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFlags;
 import net.caffeinemc.mods.sodium.client.services.PlatformBlockAccess;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.world.level.BlockAndLightGetter;
-import net.minecraft.world.level.block.state.BlockState;
+import net.caffeinemc.mods.sodium.client.model.light.CardinalLighting;
+import net.minecraft.world.WorldView;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.caffeinemc.mods.sodium.client.util.LightCoordsUtil;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
@@ -29,13 +27,16 @@ public class FlatLightPipeline implements LightPipeline {
      */
     protected final LightDataAccess lightCache;
 
+    protected boolean shade;
+
     public FlatLightPipeline(LightDataAccess lightCache) {
         this.lightCache = lightCache;
     }
 
     @Override
-    public void calculate(ModelQuadView quad, BlockPos pos, QuadLightData out, Direction cullFace, Direction lightFace, @Nullable Direction shadeDirectionOverride, boolean enhanced) {
+    public void calculate(ModelQuadView quad, BlockPos pos, QuadLightData out, Direction cullFace, Direction lightFace, @Nullable Direction shadeDirectionOverride, boolean shade, boolean enhanced) {
         int lightmap;
+        this.shade = shade;
 
         // To match vanilla behavior, use the cull face if it exists/is available
         if (cullFace != null) {
@@ -50,23 +51,24 @@ public class FlatLightPipeline implements LightPipeline {
                 Arrays.fill(out.br, this.getShade(this.lightCache.getLevel(), lightFace, shadeDirectionOverride));
             } else {
                 lightmap = getEmissiveLightmap(this.lightCache.get(pos));
-                Arrays.fill(out.br, shadeDirectionOverride == null && enhanced ? PlatformBlockAccess.getInstance().getNormalVectorShade(quad, this.lightCache.getLevel(), true) : this.getShade(this.lightCache.getLevel(), lightFace, shadeDirectionOverride));
+                Arrays.fill(out.br, shadeDirectionOverride == null && enhanced ? PlatformBlockAccess.getInstance().getNormalVectorShade(quad, this.lightCache.getLevel(), this.shade) : this.getShade(this.lightCache.getLevel(), lightFace, shadeDirectionOverride));
             }
         }
 
         Arrays.fill(out.lm, lightmap);
     }
 
-    float getShade(BlockAndTintGetter level, Direction lightFace, @Nullable Direction shadeDirectionOverride) {
-        return level.cardinalLighting().byFace(shadeDirectionOverride != null ? shadeDirectionOverride : lightFace);
+    float getShade(WorldView level, Direction lightFace, @Nullable Direction shadeDirectionOverride) {
+        if (!this.shade) {
+            return 1.0f;
+        }
+
+        return CardinalLighting.byFace(shadeDirectionOverride != null ? shadeDirectionOverride : lightFace);
     }
 
     /**
-     * When vanilla computes an offset lightmap with flat lighting, it passes the original BlockState but the
-     * offset BlockPos to {@link LevelRenderer#getLightCoords(LevelRenderer.BrightnessGetter, BlockAndLightGetter, BlockState, BlockPos)}.
-     * This does not make much sense but fixes certain issues, primarily dark quads on light-emitting blocks
-     * behind tinted glass. {@link LightDataAccess} cannot efficiently store lightmaps computed with
-     * inconsistent values so this method exists to mirror vanilla behavior as closely as possible.
+     * When vanilla computes an offset lightmap with flat lighting, it passes the offset BlockPos to
+     * {@code Block#getLightColor(WorldView, BlockPos)}, which uses the light values and luminance of the offset block.
      */
     private int getOffsetLightmap(BlockPos pos, Direction face) {
         int word = this.lightCache.get(pos);
@@ -76,8 +78,8 @@ public class FlatLightPipeline implements LightPipeline {
             return LightCoordsUtil.FULL_BRIGHT;
         }
 
-        // Use light values from the offset pos, but luminance from the origin pos
+        // Use light values and luminance from the offset pos
         int adjWord = this.lightCache.get(pos, face);
-        return LightCoordsUtil.pack(Math.max(unpackBL(adjWord), unpackLU(word)), unpackSL(adjWord));
+        return getLightmap(adjWord);
     }
 }

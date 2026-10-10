@@ -27,20 +27,23 @@ import net.caffeinemc.mods.sodium.client.services.PlatformLevelRenderHooks;
 import net.caffeinemc.mods.sodium.client.util.task.CancellationToken;
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
 import net.caffeinemc.mods.sodium.client.world.cloned.ChunkRenderContext;
-import net.minecraft.CrashReport;
-import net.minecraft.CrashReportCategory;
-import net.minecraft.ReportedException;
+import net.caffeinemc.mods.sodium.client.util.profiling.Profiler;
+import net.caffeinemc.mods.sodium.client.util.profiling.ProfilerFiller;
+import net.minecraft.block.Block;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.block.material.Material;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.client.render.block.entity.BlockEntityRenderDispatcher;
+import net.minecraft.client.render.block.entity.BlockEntityRenderer;
+import net.minecraft.client.render.model.block.BakedModel;
+import net.minecraft.client.render.model.block.WeightedBakedModel;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
-import net.minecraft.core.BlockPos;
-import net.minecraft.util.profiling.Profiler;
-import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.FluidState;
+import net.minecraft.util.crash.CrashException;
+import net.minecraft.util.crash.CrashReport;
+import net.minecraft.util.crash.CrashReportCategory;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.gen.WorldGeneratorType;
 import org.joml.Vector3dc;
 
 import java.util.Map;
@@ -91,8 +94,8 @@ public class ChunkBuilderMeshingTask extends ChunkBuilderTask<ChunkBuildOutput> 
         int maxZ = minZ + 16;
 
         // Initialise with minX/minY/minZ so initial getBlockState crash context is correct
-        BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos(minX, minY, minZ);
-        BlockPos.MutableBlockPos modelOffset = new BlockPos.MutableBlockPos();
+        BlockPos.Mutable blockPos = new BlockPos.Mutable(minX, minY, minZ);
+        BlockPos.Mutable modelOffset = new BlockPos.Mutable();
 
         boolean sortEnabled = this.sortBehavior != SortBehavior.OFF;
         TranslucentGeometryCollector collector;
@@ -104,6 +107,9 @@ public class ChunkBuilderMeshingTask extends ChunkBuilderTask<ChunkBuildOutput> 
         BlockRenderer blockRenderer = cache.getBlockRenderer();
         blockRenderer.prepare(buffers, slice, collector);
 
+        boolean debugWorld = slice.getGeneratorType() == WorldGeneratorType.DEBUG_ALL_BLOCK_STATES;
+        boolean allowAlternatives = Minecraft.getInstance().options.allowBlockAlternatives;
+
         profiler.push("render blocks");
         try {
             for (int y = minY; y < maxY; y++) {
@@ -114,8 +120,9 @@ public class ChunkBuilderMeshingTask extends ChunkBuilderTask<ChunkBuildOutput> 
                 for (int z = minZ; z < maxZ; z++) {
                     for (int x = minX; x < maxX; x++) {
                         BlockState blockState = slice.getBlockState(x, y, z);
+                        Block block = blockState.getBlock();
 
-                        if (blockState.isAir() && !blockState.hasBlockEntity()) {
+                        if (block.getMaterial() == Material.AIR) {
                             continue;
                         }
 
@@ -125,23 +132,36 @@ public class ChunkBuilderMeshingTask extends ChunkBuilderTask<ChunkBuildOutput> 
                         int localZ = z & 15;
                         modelOffset.set(localX, localY, localZ);
 
-                        if (blockState.getRenderShape() == RenderShape.MODEL) {
-                            BlockStateModel model = cache.getBlockModels()
-                                    .get(blockState);
-                            blockRenderer.renderModel(model, blockState, blockPos, modelOffset);
+                        int renderType = block.getRenderType();
+
+                        if (renderType == 3) {
+                            BlockState renderState = blockState;
+
+                            if (!debugWorld) {
+                                try {
+                                    renderState = block.resolveVirtualProperties(blockState, slice, blockPos);
+                                } catch (Exception ignored) {
+                                }
+                            }
+
+                            BakedModel model = cache.getBlockModels()
+                                    .getModel(renderState);
+
+                            if (allowAlternatives && model instanceof WeightedBakedModel weighted) {
+                                model = weighted.pick(MathHelper.hashCode(x, y, z));
+                            }
+
+                            blockRenderer.renderModel(model, renderState, blockPos, modelOffset);
+                        } else if (renderType == 1) {
+                            cache.getFluidRenderer().render(slice, blockState, blockState, blockPos, modelOffset, collector, buffers);
                         }
 
-                        FluidState fluidState = blockState.getFluidState();
-
-                        if (!fluidState.isEmpty()) {
-                            cache.getFluidRenderer().render(slice, blockState, fluidState, blockPos, modelOffset, collector, buffers);
-                        }
-
-                        if (blockState.hasBlockEntity()) {
+                        if (block.hasBlockEntity()) {
                             BlockEntity entity = slice.getBlockEntity(blockPos);
 
-                            if (entity != null && ExtendedBlockEntityType.shouldRender(entity.getType(), slice, blockPos, entity)) {
-                                BlockEntityRenderer<BlockEntity, BlockEntityRenderState> renderer = Minecraft.getInstance().getBlockEntityRenderDispatcher().getRenderer(entity);
+                            if (entity != null && ExtendedBlockEntityType.shouldRender(entity, slice, blockPos)
+                                    && !cache.getChestBaker().tryBake(slice, blockState, entity, blockPos, modelOffset, buffers)) {
+                                BlockEntityRenderer<BlockEntity> renderer = BlockEntityRenderDispatcher.INSTANCE.getRenderer(entity);
 
                                 if (renderer != null) {
                                     renderData.addBlockEntity(entity, !renderer.shouldRenderOffScreen());
@@ -149,23 +169,28 @@ public class ChunkBuilderMeshingTask extends ChunkBuilderTask<ChunkBuildOutput> 
                             }
                         }
 
-                        if (blockState.isSolidRender()) {
+                        if (block.isSolidRender()) {
                             occluder.setOpaque(localX, localY, localZ);
                         }
                     }
                 }
             }
-        } catch (ReportedException ex) {
+        } catch (CrashException ex) {
             // Propagate existing crashes (add context)
             throw this.fillCrashInfo(ex.getReport(), slice, blockPos);
         } catch (Exception ex) {
             // Create a new crash report for other exceptions (e.g. thrown in getQuads)
-            throw this.fillCrashInfo(CrashReport.forThrowable(ex, "Encountered exception while building chunk meshes"), slice, blockPos);
+            throw this.fillCrashInfo(CrashReport.of(ex, "Encountered exception while building chunk meshes"), slice, blockPos);
         }
         profiler.popPush("mesh appenders");
 
-        PlatformLevelRenderHooks.INSTANCE.runChunkMeshAppenders(this.renderContext.getRenderers(), type -> buffers.get(DefaultMaterials.forChunkLayer(type)).asFallbackVertexConsumer(DefaultMaterials.forChunkLayer(type), collector),
-                slice, this.renderContext.getOrigin().origin());
+        var origin = this.renderContext.getOrigin();
+        PlatformLevelRenderHooks.INSTANCE.runChunkMeshAppenders(this.renderContext.getRenderers(), type -> buffers.get(DefaultMaterials.forChunkLayer(type)).asFallbackVertexConsumer(DefaultMaterials.forChunkLayer(type), collector, origin.minBlockX(), origin.minBlockY(), origin.minBlockZ()),
+                slice, origin.origin());
+
+        for (TerrainRenderPass pass : DefaultTerrainRenderPasses.ALL) {
+            buffers.get(pass).flushFallbackVertexConsumer();
+        }
 
         blockRenderer.release();
 
@@ -207,7 +232,7 @@ public class ChunkBuilderMeshingTask extends ChunkBuilderTask<ChunkBuildOutput> 
                 translucentData = collector.getTranslucentData(oldData, this);
             } catch (Exception ex) {
                 // Create a new crash report for exceptions thrown during sort preparation
-                throw this.fillCrashInfo(CrashReport.forThrowable(ex, "Encountered exception while preparing for translucency sorting"), slice, null);
+                throw this.fillCrashInfo(CrashReport.of(ex, "Encountered exception while preparing for translucency sorting"), slice, null);
             }
             reuseTSData = translucentData == oldData;
             reuseUploadedData = !this.forceSort && reuseTSData;
@@ -265,7 +290,7 @@ public class ChunkBuilderMeshingTask extends ChunkBuilderTask<ChunkBuildOutput> 
                     output.setContainsNewIndexData(true);
                 } catch (Exception ex) {
                     // Create a new crash report for exceptions thrown during sorting
-                    throw this.fillCrashInfo(CrashReport.forThrowable(ex, "Encountered exception while writing index buffer for translucent geometry"), slice, null);
+                    throw this.fillCrashInfo(CrashReport.of(ex, "Encountered exception while writing index buffer for translucent geometry"), slice, null);
                 }
             }
         }
@@ -275,7 +300,7 @@ public class ChunkBuilderMeshingTask extends ChunkBuilderTask<ChunkBuildOutput> 
         return output;
     }
 
-    private ReportedException fillCrashInfo(CrashReport report, LevelSlice slice, BlockPos pos) {
+    private CrashException fillCrashInfo(CrashReport report, LevelSlice slice, BlockPos pos) {
         CrashReportCategory crashReportSection = report.addCategory("Block being rendered", 1);
 
         if (pos != null) {
@@ -284,15 +309,18 @@ public class ChunkBuilderMeshingTask extends ChunkBuilderTask<ChunkBuildOutput> 
                 state = slice.getBlockState(pos);
             } catch (Exception ignored) {
             }
-            CrashReportCategory.populateBlockDetails(crashReportSection, slice, pos, state);
+
+            if (state != null) {
+                CrashReportCategory.addBlockDetails(crashReportSection, pos, state);
+            }
         }
 
-        crashReportSection.setDetail("Chunk section", this.section);
+        crashReportSection.add("Chunk section", this.section);
         if (this.renderContext != null) {
-            crashReportSection.setDetail("Render context volume", this.renderContext.getVolume());
+            crashReportSection.add("Render context volume", this.renderContext.getVolume());
         }
 
-        return new ReportedException(report);
+        return new CrashException(report);
     }
 
     @Override

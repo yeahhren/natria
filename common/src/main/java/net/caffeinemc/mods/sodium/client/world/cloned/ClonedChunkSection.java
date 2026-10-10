@@ -4,50 +4,43 @@ import it.unimi.dsi.fastutil.ints.Int2ReferenceMap;
 import it.unimi.dsi.fastutil.ints.Int2ReferenceMaps;
 import it.unimi.dsi.fastutil.ints.Int2ReferenceOpenHashMap;
 import net.caffeinemc.mods.sodium.client.services.*;
+import net.caffeinemc.mods.sodium.client.util.BoundingBox;
+import net.caffeinemc.mods.sodium.client.util.SectionPos;
 import net.caffeinemc.mods.sodium.client.util.iterator.WrappedIterator;
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
-import net.caffeinemc.mods.sodium.client.world.PalettedContainerROExtension;
 import net.caffeinemc.mods.sodium.client.world.SodiumAuxiliaryLightManager;
-import net.minecraft.core.Holder;
-import net.minecraft.core.SectionPos;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LightLayer;
-import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.*;
-import net.minecraft.world.level.levelgen.DebugLevelSource;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.LightType;
+import net.minecraft.world.World;
+import net.minecraft.world.biome.Biome;
+import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.world.chunk.WorldChunkSection;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 public class ClonedChunkSection {
-    private static final DataLayer DEFAULT_SKY_LIGHT_ARRAY = new DataLayer(15);
-    private static final DataLayer DEFAULT_BLOCK_LIGHT_ARRAY = new DataLayer(0);
-    private static final PalettedContainer<BlockState> DEFAULT_STATE_CONTAINER = new PalettedContainer<>(Blocks.AIR.defaultBlockState(), Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY));
-
     private final SectionPos pos;
 
     private final @Nullable Int2ReferenceMap<BlockEntity> blockEntityMap;
     private final @Nullable Int2ReferenceMap<Object> blockEntityRenderDataMap;
 
-    private final @Nullable DataLayer[] lightDataArrays;
+    private final @Nullable byte[][] lightDataArrays;
+    private final boolean hasSkyLight;
+    private final int[] heightMap;
     private final @Nullable SodiumAuxiliaryLightManager auxLightManager;
 
-    private final @Nullable PalettedContainerRO<BlockState> blockData;
+    private final char @Nullable [] blockData;
 
-    private final @Nullable PalettedContainerRO<Holder<Biome>> biomeData;
+    private final byte[] biomeData;
     private final SodiumModelDataContainer modelMap;
 
     private long lastUsedTimestamp = Long.MAX_VALUE;
 
-    public ClonedChunkSection(Level level, LevelChunk chunk, @Nullable LevelChunkSection section, SectionPos pos) {
+    public ClonedChunkSection(World level, WorldChunk chunk, @Nullable WorldChunkSection section, SectionPos pos) {
         this.pos = pos;
 
-        PalettedContainerRO<BlockState> blockData = null;
-        PalettedContainerRO<Holder<Biome>> biomeData = null;
+        char[] blockData = null;
 
         Int2ReferenceMap<BlockEntity> blockEntityMap = null;
         Int2ReferenceMap<Object> blockEntityRenderDataMap = null;
@@ -55,121 +48,76 @@ public class ClonedChunkSection {
         this.auxLightManager = PlatformLevelAccess.INSTANCE.getLightManager(chunk, pos);
 
         if (section != null) {
-            if (!section.hasOnlyAir()) {
-                if (!level.isDebug()) {
-                    blockData = PalettedContainerROExtension.clone(section.getStates());
-                } else {
-                    blockData = constructDebugWorldContainer(pos);
-                }
+            if (!section.isEmpty()) {
+                blockData = section.getBlockStates().clone();
                 blockEntityMap = tryCopyBlockEntities(chunk, pos);
                 if (blockEntityMap != null && PlatformBlockAccess.getInstance().platformHasBlockData()) {
                     blockEntityRenderDataMap = copyBlockEntityRenderData(level, blockEntityMap);
                 }
             }
-
-            biomeData = PalettedContainerROExtension.clone(section.getBiomes());
         }
 
         this.blockData = blockData;
-        this.biomeData = biomeData;
+        this.biomeData = copyBiomeData(level, chunk);
         this.modelMap = modelMap;
 
         this.blockEntityMap = blockEntityMap;
         this.blockEntityRenderDataMap = blockEntityRenderDataMap;
 
-        this.lightDataArrays = copyLightData(level, pos);
+        this.hasSkyLight = !level.dimension.hasNoSky();
+        this.heightMap = chunk.getHeightMap().clone();
+        this.lightDataArrays = copyLightData(section, this.hasSkyLight);
     }
 
-    /**
-     * Construct a fake PalettedContainer whose contents match those of the debug world. This is needed to
-     * match vanilla's odd approach of short-circuiting getBlockState calls inside its render region class.
-     */
-    @NonNull
-    private static PalettedContainer<BlockState> constructDebugWorldContainer(SectionPos pos) {
-        // Fast path for sections which are guaranteed to be empty
-        if (pos.getY() != 3 && pos.getY() != 4)
-            return DEFAULT_STATE_CONTAINER;
+    private static byte[] copyBiomeData(World level, WorldChunk chunk) {
+        byte[] biomes = chunk.getBiomes().clone();
+        BlockPos.Mutable pos = null;
 
-        // We use swapUnsafe in the loops to avoid acquiring/releasing the lock on each iteration
-        var container = new PalettedContainer<>(Blocks.AIR.defaultBlockState(), Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY));
-        if (pos.getY() == 3) {
-            // Set the blocks at relative Y 12 (world Y 60) to barriers
-            BlockState barrier = Blocks.BARRIER.defaultBlockState();
-            for (int z = 0; z < 16; z++) {
-                for (int x = 0; x < 16; x++) {
-                    container.getAndSetUnchecked(x, 12, z, barrier);
+        for (int i = 0; i < biomes.length; i++) {
+            if ((biomes[i] & 0xFF) == 0xFF) {
+                if (pos == null) {
+                    pos = new BlockPos.Mutable();
                 }
-            }
-        } else if (pos.getY() == 4) {
-            // Set the blocks at relative Y 6 (world Y 70) to the appropriate state from the generator
-            for (int z = 0; z < 16; z++) {
-                for (int x = 0; x < 16; x++) {
-                    container.getAndSetUnchecked(x, 6, z, DebugLevelSource.getBlockStateFor(SectionPos.sectionToBlockCoord(pos.getX(), x), SectionPos.sectionToBlockCoord(pos.getZ(), z)));
-                }
+
+                pos.set((chunk.chunkX << 4) + (i & 15), 0, (chunk.chunkZ << 4) + (i >> 4));
+                Biome biome = chunk.getBiome(pos, level.dimension.getBiomeSource());
+                biomes[i] = (byte) (biome.id & 0xFF);
             }
         }
-        return container;
+
+        return biomes;
     }
 
-    @NonNull
-    private static DataLayer[] copyLightData(Level level, SectionPos pos) {
-        var arrays = new DataLayer[2];
-        arrays[LightLayer.BLOCK.ordinal()] = copyLightArray(level, LightLayer.BLOCK, pos);
+    private static byte @Nullable [][] copyLightData(@Nullable WorldChunkSection section, boolean hasSkyLight) {
+        if (section == null) {
+            return null;
+        }
 
-        // Dimensions without sky-light should not have a default-initialized array
-        if (level.dimensionType().hasSkyLight()) {
-            arrays[LightLayer.SKY.ordinal()] = copyLightArray(level, LightLayer.SKY, pos);
+        var arrays = new byte[2][];
+        arrays[LightType.BLOCK.ordinal()] = section.getBlockLightStorage().getData().clone();
+
+        if (hasSkyLight && section.getSkyLightStorage() != null) {
+            arrays[LightType.SKY.ordinal()] = section.getSkyLightStorage().getData().clone();
         }
 
         return arrays;
     }
 
-    /**
-     * Copies the light data array for the given light type for this chunk, or returns a default-initialized value if
-     * the light array is not loaded.
-     */
-    @NonNull
-    private static DataLayer copyLightArray(Level level, LightLayer type, SectionPos pos) {
-        var array = level.getLightEngine()
-                .getLayerListener(type)
-                .getDataLayerData(pos);
-
-        if (array == null) {
-            array = switch (type) {
-                case SKY -> DEFAULT_SKY_LIGHT_ARRAY;
-                case BLOCK -> DEFAULT_BLOCK_LIGHT_ARRAY;
-            };
-        }
-
-        return array;
-    }
-
     @Nullable
-    private static Int2ReferenceMap<BlockEntity> tryCopyBlockEntities(LevelChunk chunk, SectionPos chunkCoord) {
+    private static Int2ReferenceMap<BlockEntity> tryCopyBlockEntities(WorldChunk chunk, SectionPos chunkCoord) {
         try {
             // Some mods are violating memory safety, and the block entity iterator occasionally returns garbage results
             // or otherwise throws exceptions because of this. To better diagnose these crashes, wrap the iterator
             // so that we can handle any uncaught exceptions with the following special case.
             return copyBlockEntities(chunk, chunkCoord);
         } catch (WrappedIterator.Exception t) {
-            // Very infrequent check, only going to be called on game crash. Don't bother caching this.
-            if (PlatformRuntimeInformation.getInstance().isModInLoadingList("entityculling")) {
-                // The Entity Culling mod is known to mangle the block entity set, so try to attribute it directly
-                // if we know it's installed. Yes, this is accusatory, but we are tired of these cryptic crashes,
-                // and users need more information about how to resolve the problem themselves. This was the
-                // second-best option to outright preventing the launch of Sodium when Entity Culling is installed.
-                throw new RuntimeException("Failed to iterate block entities! This is *very likely* the fault of the " +
-                                           "Entity Culling mod, and cannot be fixed by Sodium. See here for more details: " +
-                                           "https://link.caffeinemc.net/help/sodium/mod-issue/entity-culling/gh-2985", t);
-            } else {
-                throw new RuntimeException("Failed to iterate block entities! This is *very likely* the fault of " +
-                                           "another misbehaving mod, not Sodium. Please check your mods list.", t);
-            }
+            throw new RuntimeException("Failed to iterate block entities! This is *very likely* the fault of " +
+                                       "another misbehaving mod, not Natria. Please check your mods list.", t);
         }
     }
 
     @Nullable
-    private static Int2ReferenceMap<BlockEntity> copyBlockEntities(LevelChunk chunk, SectionPos chunkCoord) {
+    private static Int2ReferenceMap<BlockEntity> copyBlockEntities(WorldChunk chunk, SectionPos chunkCoord) {
         BoundingBox box = new BoundingBox(chunkCoord.minBlockX(), chunkCoord.minBlockY(), chunkCoord.minBlockZ(),
                 chunkCoord.maxBlockX(), chunkCoord.maxBlockY(), chunkCoord.maxBlockZ());
 
@@ -201,7 +149,7 @@ public class ClonedChunkSection {
     }
 
     @Nullable
-    private static Int2ReferenceMap<Object> copyBlockEntityRenderData(Level level, Int2ReferenceMap<BlockEntity> blockEntities) {
+    private static Int2ReferenceMap<Object> copyBlockEntityRenderData(World level, Int2ReferenceMap<BlockEntity> blockEntities) {
         Int2ReferenceOpenHashMap<Object> blockEntityRenderDataMap = null;
 
         // Retrieve any render data after we have copied all block entities, as this will call into the code of
@@ -231,11 +179,11 @@ public class ClonedChunkSection {
         return this.pos;
     }
 
-    public @Nullable PalettedContainerRO<BlockState> getBlockData() {
+    public char @Nullable [] getBlockData() {
         return this.blockData;
     }
 
-    public @Nullable PalettedContainerRO<Holder<Biome>> getBiomeData() {
+    public byte[] getBiomeData() {
         return this.biomeData;
     }
 
@@ -251,8 +199,20 @@ public class ClonedChunkSection {
         return this.modelMap;
     }
 
-    public @Nullable DataLayer getLightArray(LightLayer lightType) {
-        return this.lightDataArrays[lightType.ordinal()];
+    public boolean isPresent() {
+        return this.lightDataArrays != null;
+    }
+
+    public boolean hasSkyLight() {
+        return this.hasSkyLight;
+    }
+
+    public int[] getHeightMap() {
+        return this.heightMap;
+    }
+
+    public byte @Nullable [] getLightArray(LightType lightType) {
+        return this.lightDataArrays == null ? null : this.lightDataArrays[lightType.ordinal()];
     }
 
     public long getLastUsedTimestamp() {

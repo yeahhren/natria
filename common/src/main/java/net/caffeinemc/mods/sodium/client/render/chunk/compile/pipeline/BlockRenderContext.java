@@ -2,9 +2,9 @@ package net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline;
 
 import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.TranslucentGeometryCollector;
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.client.render.model.block.BakedModel;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.block.state.BlockState;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
@@ -12,12 +12,12 @@ public class BlockRenderContext {
     private final LevelSlice slice;
     public final TranslucentGeometryCollector collector;
 
-    private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+    private final BlockPos.Mutable pos = new BlockPos.Mutable();
 
     private final Vector3f origin = new Vector3f();
 
     private BlockState state;
-    private BlockStateModel model;
+    private BakedModel model;
 
     private long seed;
 
@@ -27,8 +27,8 @@ public class BlockRenderContext {
         this.collector = collector;
     }
 
-    public void update(BlockPos pos, BlockPos origin, BlockState state, BlockStateModel model, long seed) {
-        this.pos.set(pos);
+    public void update(BlockPos pos, BlockPos origin, BlockState state, BakedModel model, long seed) {
+        this.pos.set(pos.getX(), pos.getY(), pos.getZ());
         this.origin.set(origin.getX(), origin.getY(), origin.getZ());
 
         this.state = state;
@@ -68,7 +68,7 @@ public class BlockRenderContext {
     /**
      * @return The model used for this block
      */
-    public BlockStateModel model() {
+    public BakedModel model() {
         return this.model;
     }
 

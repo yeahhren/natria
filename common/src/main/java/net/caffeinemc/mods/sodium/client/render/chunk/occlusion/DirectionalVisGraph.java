@@ -1,7 +1,7 @@
 package net.caffeinemc.mods.sodium.client.render.chunk.occlusion;
 
 import net.caffeinemc.mods.sodium.client.util.collections.BitArray;
-import net.minecraft.client.renderer.chunk.VisibilitySet;
+import net.minecraft.client.render.world.OcclusionData;
 
 public class DirectionalVisGraph {
     private static final int SIZE = 16 * 16 * 16;
@@ -44,27 +44,27 @@ public class DirectionalVisGraph {
         this.filled++;
     }
 
-    public VisibilitySet[] resolve() {
+    public OcclusionData[] resolve() {
         // if all blocks are filled, nothing is visible
         if (this.filled == SIZE) {
-            var visibilitySet = new VisibilitySet();
-            visibilitySet.setAll(false);
-            return new VisibilitySet[] {
+            var visibilitySet = new OcclusionData();
+            visibilitySet.fill(false);
+            return new OcclusionData[] {
                     visibilitySet
             };
         }
 
         // if fewer blocks are filled than necessary to block visibility between two faces, all faces are visible to each other
         if (this.filled < 256) {
-            var visibilitySet = new VisibilitySet();
-            visibilitySet.setAll(true);
-            return new VisibilitySet[] {
+            var visibilitySet = new OcclusionData();
+            visibilitySet.fill(true);
+            return new OcclusionData[] {
                     visibilitySet
             };
         }
 
         // generate visibility data for each base perspective
-        var results = new VisibilitySet[DIRECTION_SETS.length];
+        var results = new OcclusionData[DIRECTION_SETS.length];
         for (int i = 0; i < DIRECTION_SETS.length; i++) {
             results[i] = this.resolveWithDirections(DIRECTION_SETS[i]);
         }
@@ -72,8 +72,8 @@ public class DirectionalVisGraph {
         return results;
     }
 
-    private VisibilitySet resolveWithDirections(int directionSet) {
-        var visibilitySet = new VisibilitySet();
+    private OcclusionData resolveWithDirections(int directionSet) {
+        var visibilitySet = new OcclusionData();
 
         // search starting at each face opposite an allowed step direction
         int originDirections = (~directionSet) & GraphDirectionSet.ALL;
@@ -112,7 +112,7 @@ public class DirectionalVisGraph {
         return visibilitySet;
     }
 
-    private void search(BitArray visited, VisibilitySet visibilitySet, short[] stackPos, byte[] stackDirs, int originFace, int directionSet, int originIndex) {
+    private void search(BitArray visited, OcclusionData visibilitySet, short[] stackPos, byte[] stackDirs, int originFace, int directionSet, int originIndex) {
         int stackSize = 0;
 
         stackPos[stackSize++] = (short) originIndex;

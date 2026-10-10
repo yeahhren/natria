@@ -1,7 +1,6 @@
 package net.caffeinemc.mods.sodium.client.gui;
 
-import com.mojang.blaze3d.Blaze3D;
-import com.mojang.blaze3d.platform.InputConstants;
+import net.caffeinemc.mods.sodium.client.gui.input.InputConstants;
 import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.caffeinemc.mods.sodium.client.config.ConfigManager;
 import net.caffeinemc.mods.sodium.client.config.structure.IntegerOption;
@@ -17,18 +16,19 @@ import net.caffeinemc.mods.sodium.client.gui.widgets.*;
 import net.caffeinemc.mods.sodium.client.services.PlatformRuntimeInformation;
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
-import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.gui.narration.NarratableEntry;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FormattedText;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
+import net.caffeinemc.mods.sodium.client.gui.components.Renderable;
+import net.caffeinemc.mods.sodium.client.gui.components.events.GuiEventListener;
+import net.caffeinemc.mods.sodium.client.gui.screen.SodiumScreen;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.menu.options.VideoOptionsScreen;
+import org.lwjgl.Sys;
+import net.caffeinemc.mods.sodium.client.gui.input.KeyEvent;
+import net.caffeinemc.mods.sodium.client.gui.input.MouseButtonEvent;
+import net.minecraft.text.Text;
+import net.minecraft.text.TranslatableText;
+import net.minecraft.text.LiteralText;
+import net.minecraft.resource.Identifier;
 import org.jetbrains.annotations.Nullable;
 import org.jspecify.annotations.NonNull;
 
@@ -38,7 +38,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
-public class VideoSettingsScreen extends Screen implements ScreenPromptable, ScrollableTooltip.TooltipParent {
+public class VideoSettingsScreen extends SodiumScreen implements ScreenPromptable, ScrollableTooltip.TooltipParent {
     private final Screen prevScreen;
     private final @Nullable OptionPage initiallyFocusedPage;
 
@@ -64,7 +64,7 @@ public class VideoSettingsScreen extends Screen implements ScreenPromptable, Scr
     }
 
     private VideoSettingsScreen(Screen prevScreen, @Nullable OptionPage initiallyFocusedPage) {
-        super(Component.literal("Sodium Renderer Settings"));
+        super(new LiteralText("Natria Renderer Settings"));
 
         this.prevScreen = prevScreen;
         this.initiallyFocusedPage = initiallyFocusedPage;
@@ -115,7 +115,7 @@ public class VideoSettingsScreen extends Screen implements ScreenPromptable, Scr
 
     private void openDonationPrompt(SodiumOptions options) {
         var prompt = new ScreenPrompt(this, DONATION_PROMPT_MESSAGE, ScreenPrompt.PROMPT_WIDTH, ScreenPrompt.PROMPT_HEIGHT,
-                new ScreenPrompt.Action(Component.literal("Buy us a coffee"), this::openDonationPage));
+                new ScreenPrompt.Action(new LiteralText("Buy us a coffee"), this::openDonationPage));
         prompt.setFocused(true);
 
         options.notifications.hasSeenDonationPrompt = true;
@@ -136,12 +136,12 @@ public class VideoSettingsScreen extends Screen implements ScreenPromptable, Scr
         if (SodiumClientMod.options().isReadOnly()) {
             return new ConfigCorruptedScreen(currentScreen, VideoSettingsScreen::new);
         } else {
-            return new VideoSettingsScreen(currentScreen, initiallyFocusedPage);
+            return new SodiumOptionsScreen(currentScreen, initiallyFocusedPage);
         }
     }
 
     @Override
-    protected void init() {
+    public void init() {
         super.init();
 
         ConfigManager.CONFIG.invalidateGlobalRebuildDependents();
@@ -238,9 +238,9 @@ public class VideoSettingsScreen extends Screen implements ScreenPromptable, Scr
         int actionRowX = closeX + dx;
         int actionRowY = stackVertically ? closeY + dy : this.getLimitY() - (Layout.INNER_MARGIN + buttonH);
 
-        this.closeButton = new KeyBoundButtonWidget(new Dim2i(closeX, closeY, buttonW, buttonH), Component.translatable("gui.done"), this::onClose, true, false, InputConstants.KEY_D);
-        this.applyButton = new KeyBoundButtonWidget(new Dim2i(actionRowX, actionRowY, buttonW, buttonH), Component.translatable("sodium.options.buttons.apply"), ConfigManager.CONFIG::applyAllOptions, true, false, InputConstants.KEY_A);
-        this.undoButton = new KeyBoundButtonWidget(new Dim2i(actionRowX + dx, actionRowY + dy, buttonW, buttonH), Component.translatable("sodium.options.buttons.undo"), this::undoChanges, true, false, InputConstants.KEY_U);
+        this.closeButton = new KeyBoundButtonWidget(new Dim2i(closeX, closeY, buttonW, buttonH), new TranslatableText("gui.done"), this::onClose, true, false, InputConstants.KEY_D);
+        this.applyButton = new KeyBoundButtonWidget(new Dim2i(actionRowX, actionRowY, buttonW, buttonH), new TranslatableText("sodium.options.buttons.apply"), ConfigManager.CONFIG::applyAllOptions, true, false, InputConstants.KEY_A);
+        this.undoButton = new KeyBoundButtonWidget(new Dim2i(actionRowX + dx, actionRowY + dy, buttonW, buttonH), new TranslatableText("sodium.options.buttons.undo"), this::undoChanges, true, false, InputConstants.KEY_U);
 
         this.addRenderableWidget(this.closeButton);
         this.addRenderableWidget(this.undoButton);
@@ -380,7 +380,7 @@ public class VideoSettingsScreen extends Screen implements ScreenPromptable, Scr
     }
 
     private void openDonationPage() {
-        Blaze3D.openUri(URI.create("https://caffeinemc.net/donate"));
+        Sys.openURL(URI.create("https://caffeinemc.net/donate").toString());
     }
 
     @Override
@@ -401,7 +401,7 @@ public class VideoSettingsScreen extends Screen implements ScreenPromptable, Scr
         if (this.prompt == null && !this.searchWidget.isSearching()) {
             // shift + P opens the vanilla video settings screen
             if (event.key() == InputConstants.KEY_P && (event.modifiers() & InputConstants.MOD_SHIFT) != 0) {
-                Minecraft.getInstance().gui.setScreen(new net.minecraft.client.gui.screens.options.VideoSettingsScreen(this.prevScreen, Minecraft.getInstance(), Minecraft.getInstance().options));
+                Minecraft.getInstance().openScreen(new VideoOptionsScreen(this.prevScreen, Minecraft.getInstance().options));
                 return true;
             }
 
@@ -453,8 +453,8 @@ public class VideoSettingsScreen extends Screen implements ScreenPromptable, Scr
     @Override
     public boolean mouseScrolled(double x, double y, double f, double amount) {
         // change the gui scale with scrolling if the control key is held
-        if (Minecraft.getInstance().hasControlDown()) {
-            var location = Identifier.parse("sodium:general.gui_scale");
+        if (InputConstants.hasControlDown()) {
+            var location = new Identifier("sodium:general.gui_scale");
             var option = ConfigManager.CONFIG.getOption(location);
             if (option instanceof IntegerOption guiScaleOption) {
                 if (guiScaleOption.getValidatedValue() instanceof Integer intValue) {
@@ -490,7 +490,7 @@ public class VideoSettingsScreen extends Screen implements ScreenPromptable, Scr
     }
 
     @Override
-    public <T extends GuiEventListener & Renderable & NarratableEntry> T addRenderableWidget(T guiEventListener) {
+    public <T extends GuiEventListener & Renderable> T addRenderableWidget(T guiEventListener) {
         return super.addRenderableWidget(guiEventListener);
     }
 
@@ -499,7 +499,7 @@ public class VideoSettingsScreen extends Screen implements ScreenPromptable, Scr
         super.removeWidget(guiEventListener);
     }
 
-    public <T extends GuiEventListener & Renderable & NarratableEntry> void setWidgetPresence(T guiEventListener, boolean present) {
+    public <T extends GuiEventListener & Renderable> void setWidgetPresence(T guiEventListener, boolean present) {
         this.removeWidget(guiEventListener);
         if (present) {
             this.addRenderableWidget(guiEventListener);
@@ -513,7 +513,7 @@ public class VideoSettingsScreen extends Screen implements ScreenPromptable, Scr
 
     @Override
     public void onClose() {
-        this.minecraft.gui.setScreen(this.prevScreen);
+        this.minecraft.openScreen(this.prevScreen);
     }
 
     @Override
@@ -540,30 +540,30 @@ public class VideoSettingsScreen extends Screen implements ScreenPromptable, Scr
     public static int renderIconWithSpacing(GuiGraphicsExtractor graphics, Identifier icon, int color, boolean iconMonochrome, int x, int y, int height, int margin) {
         int iconSize = height - margin * 2;
 
-        var texture = Minecraft.getInstance().getTextureManager().getTexture(icon);
-        int w = texture.getTexture().getWidth(0);
-        int h = texture.getTexture().getHeight(0);
+        int[] size = TextureSizes.get(icon);
+        int w = size[0];
+        int h = size[1];
 
         x = x + margin;
         y = y + height / 2 - iconSize / 2;
         if (iconMonochrome) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, icon, x, y, 0, 0, iconSize, iconSize, w, h, w, h, color);
+            graphics.blit(icon, x, y, 0, 0, iconSize, iconSize, w, h, w, h, color);
         } else {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, icon, x, y, 0, 0, iconSize, iconSize, w, h, w, h);
+            graphics.blit(icon, x, y, 0, 0, iconSize, iconSize, w, h, w, h);
         }
 
         return margin * 2 + iconSize;
     }
 
-    private static final List<FormattedText> DONATION_PROMPT_MESSAGE;
+    private static final List<Text> DONATION_PROMPT_MESSAGE;
 
     static {
         DONATION_PROMPT_MESSAGE = List.of(
-                FormattedText.composite(Component.literal("Hello!")),
-                FormattedText.composite(Component.literal("It seems that you've been enjoying "), Component.literal("Sodium").withColor(0x27eb92), Component.literal(", the powerful and open rendering optimization mod for Minecraft.")),
-                FormattedText.composite(Component.literal("Mods like these are complex. They require "), Component.literal("thousands of hours").withColor(0xff6e00), Component.literal(" of development, debugging, and tuning to create the experience that players have come to expect.")),
-                FormattedText.composite(Component.literal("If you'd like to show your token of appreciation, and support the development of our mod in the process, then consider "), Component.literal("buying us a coffee").withColor(0xed49ce), Component.literal(".")),
-                FormattedText.composite(Component.literal("And thanks again for using our mod! We hope it helps you (and your computer.)"))
+                new LiteralText("Hello!"),
+                new LiteralText("It seems that you've been enjoying ").append(Texts.withColor(new LiteralText("Sodium"), 0x27eb92)).append(new LiteralText(", the powerful and open rendering optimization mod for Minecraft.")),
+                new LiteralText("Mods like these are complex. They require ").append(Texts.withColor(new LiteralText("thousands of hours"), 0xff6e00)).append(new LiteralText(" of development, debugging, and tuning to create the experience that players have come to expect.")),
+                new LiteralText("If you'd like to show your token of appreciation, and support the development of our mod in the process, then consider ").append(Texts.withColor(new LiteralText("buying us a coffee"), 0xed49ce)).append(new LiteralText(".")),
+                new LiteralText("And thanks again for using our mod! We hope it helps you (and your computer.)")
         );
     }
 }

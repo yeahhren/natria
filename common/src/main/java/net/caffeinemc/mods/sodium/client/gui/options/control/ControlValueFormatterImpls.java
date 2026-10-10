@@ -1,9 +1,10 @@
 package net.caffeinemc.mods.sodium.client.gui.options.control;
 
-import com.mojang.blaze3d.platform.Monitor;
 import net.caffeinemc.mods.sodium.api.config.option.ControlValueFormatter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
+import net.minecraft.text.Text;
+import net.minecraft.text.TranslatableText;
+import net.minecraft.text.LiteralText;
 
 import java.util.function.IntFunction;
 
@@ -12,37 +13,27 @@ public class ControlValueFormatterImpls {
     }
 
     public static ControlValueFormatter guiScale() {
-        return (v) -> (v == 0) ? Component.translatable("options.guiScale.auto") : Component.literal(v + "x");
+        return (v) -> (v == 0) ? new TranslatableText("options.guiScale.auto") : new LiteralText(v + "x");
     }
 
-    public static ControlValueFormatter resolution() {
-        return (v) -> {
-            Monitor monitor = Minecraft.getInstance().getWindow().findBestMonitor();
-
-            if (monitor == null) {
-                return Component.empty();
-            } else if (0 == v) {
-                return Component.translatable("options.fullscreen.current");
-            } else {
-                return Component.literal(monitor.mode(Math.min(v - 1, monitor.modeCount() - 1)).toString().replace(" (24bit)", ""));
-            }
-        };
+    public static ControlValueFormatter translatedValues(String... keys) {
+        return (v) -> new TranslatableText(keys[Math.clamp(v, 0, keys.length - 1)]);
     }
 
     public static ControlValueFormatter fpsLimit() {
-        return (v) -> (v == 260) ? Component.translatable("options.framerateLimit.max") : Component.translatable("options.framerate", v);
+        return (v) -> (v == 260) ? new TranslatableText("options.framerateLimit.max") : new TranslatableText("options.framerate", v);
     }
 
     public static ControlValueFormatter brightness() {
         return (v) -> {
             if (v == 0) {
-                return Component.translatable("options.gamma.min");
+                return new TranslatableText("options.gamma.min");
             } else if (v == 50) {
-                return Component.translatable("options.gamma.default");
+                return new TranslatableText("options.gamma.default");
             } else if (v == 100) {
-                return Component.translatable("options.gamma.max");
+                return new TranslatableText("options.gamma.max");
             } else {
-                return Component.literal(v + "%");
+                return new LiteralText(v + "%");
             }
         };
     }
@@ -50,42 +41,42 @@ public class ControlValueFormatterImpls {
     public static ControlValueFormatter biomeBlend() {
         return (v) -> {
             if (v < 0 || v > 7) {
-                return Component.translatable("parsing.int.invalid", v);
+                return new TranslatableText("parsing.int.invalid", v);
             } else if (v == 0) {
-                return Component.translatable("gui.none");
+                return new TranslatableText("gui.none");
             } else {
                 int sv = 2 * v + 1;
-                return Component.translatable("sodium.options.biome_blend.value", sv, sv);
+                return new TranslatableText("sodium.options.biome_blend.value", sv, sv);
             }
         };
     }
 
     public static ControlValueFormatter translateVariable(String key) {
-        return (v) -> Component.translatable(key, v);
+        return (v) -> new TranslatableText(key, v);
     }
 
     public static ControlValueFormatter percentage() {
-        return (v) -> Component.literal(v + "%");
+        return (v) -> new LiteralText(v + "%");
     }
 
     public static ControlValueFormatter multiplier() {
-        return (v) -> Component.literal(v + "x");
+        return (v) -> new LiteralText(v + "x");
     }
 
-    public static ControlValueFormatter quantityOrDisabled(IntFunction<Component> valueText, Component disableText) {
+    public static ControlValueFormatter quantityOrDisabled(IntFunction<Text> valueText, Text disableText) {
         return (v) -> v == 0 ? disableText : valueText.apply(v);
     }
 
     public static ControlValueFormatter number() {
-        return (v) -> Component.literal(String.valueOf(v));
+        return (v) -> new LiteralText(String.valueOf(v));
     }
 
     public static ControlValueFormatter anisotropyBit() {
         return (v -> {
             if (v == 0) {
-                return Component.translatable("options.off");
+                return new TranslatableText("options.off");
             } else {
-                return Component.literal((1 << v) + "x");
+                return new LiteralText((1 << v) + "x");
             }
         });
     }
@@ -93,9 +84,9 @@ public class ControlValueFormatterImpls {
     public static ControlValueFormatter chunkFade() {
         return (v -> {
             if (v == 0) {
-                return Component.translatable("gui.none");
+                return new TranslatableText("gui.none");
             } else {
-                return Component.translatable("sodium.options.chunk_fade_time.value", (double) v / 1000.0);
+                return new TranslatableText("sodium.options.chunk_fade_time.value", (double) v / 1000.0);
             }
         });
     }

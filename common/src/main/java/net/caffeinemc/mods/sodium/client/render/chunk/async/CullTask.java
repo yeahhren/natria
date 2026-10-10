@@ -8,7 +8,7 @@ import net.caffeinemc.mods.sodium.client.render.chunk.occlusion.OcclusionCuller;
 import net.caffeinemc.mods.sodium.client.render.chunk.occlusion.RayOcclusionSectionTree;
 import net.caffeinemc.mods.sodium.client.render.chunk.occlusion.SectionTree;
 import net.caffeinemc.mods.sodium.client.render.viewport.Viewport;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.World;
 
 import java.util.Collection;
 import java.util.LinkedList;
@@ -19,10 +19,10 @@ public class CullTask extends AsyncRenderTask<CullResult> {
     private final float searchDistanceRegular;
     private final float searchDistanceLocal;
     private LinkedList<Collection<RenderSection>> presentPatches;
-    private final Level level;
+    private final World level;
     private long elapsedNanos = -1;
 
-    public CullTask(Viewport viewport, float searchDistanceRegular, float searchDistanceLocal, int frame, OcclusionCuller occlusionCuller, boolean useOcclusionCulling, Level level) {
+    public CullTask(Viewport viewport, float searchDistanceRegular, float searchDistanceLocal, int frame, OcclusionCuller occlusionCuller, boolean useOcclusionCulling, World level) {
         super(viewport, frame);
         this.searchDistanceRegular = searchDistanceRegular;
         this.searchDistanceLocal = searchDistanceLocal;

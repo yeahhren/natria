@@ -1,11 +1,11 @@
 package net.caffeinemc.mods.sodium.client.render.chunk.terrain;
 
-import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.render.block.BlockLayer;
 
 public class DefaultTerrainRenderPasses {
-    public static final TerrainRenderPass SOLID = new TerrainRenderPass(ChunkSectionLayer.SOLID, false, false);
-    public static final TerrainRenderPass CUTOUT = new TerrainRenderPass(ChunkSectionLayer.CUTOUT, false, true);
-    public static final TerrainRenderPass TRANSLUCENT = new TerrainRenderPass(ChunkSectionLayer.TRANSLUCENT, true, true);
+    public static final TerrainRenderPass SOLID = new TerrainRenderPass(BlockLayer.SOLID, false, false);
+    public static final TerrainRenderPass CUTOUT = new TerrainRenderPass(BlockLayer.CUTOUT, false, true);
+    public static final TerrainRenderPass TRANSLUCENT = new TerrainRenderPass(BlockLayer.TRANSLUCENT, true, true);
 
     public static final TerrainRenderPass[] ALL = new TerrainRenderPass[] { SOLID, CUTOUT, TRANSLUCENT };
 

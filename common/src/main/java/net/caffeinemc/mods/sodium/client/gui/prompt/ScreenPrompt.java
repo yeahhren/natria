@@ -7,13 +7,13 @@ import net.caffeinemc.mods.sodium.client.gui.widgets.AbstractWidget;
 import net.caffeinemc.mods.sodium.client.gui.widgets.FlatButtonWidget;
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
-import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FormattedText;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
+import net.caffeinemc.mods.sodium.client.gui.components.Renderable;
+import net.caffeinemc.mods.sodium.client.gui.components.events.GuiEventListener;
+import net.caffeinemc.mods.sodium.client.gui.input.KeyEvent;
+import net.caffeinemc.mods.sodium.client.gui.input.MouseButtonEvent;
+import net.minecraft.text.Text;
+import net.minecraft.text.LiteralText;
 import org.jspecify.annotations.NonNull;
 
 import java.util.List;
@@ -28,7 +28,7 @@ public class ScreenPrompt implements GuiEventListener, Renderable {
     private static final ButtonTheme PROMPT_THEME = new ButtonTheme(Colors.FOREGROUND, Colors.FOREGROUND, Colors.FOREGROUND, 0xff393939, 0xff2b2b2b, 0xff2b2b2b);
 
     private final ScreenPromptable parent;
-    private final List<FormattedText> text;
+    private final List<Text> text;
 
     private final Action action;
 
@@ -36,7 +36,7 @@ public class ScreenPrompt implements GuiEventListener, Renderable {
 
     private final int width, height;
 
-    public ScreenPrompt(ScreenPromptable parent, List<FormattedText> text, int width, int height, Action action) {
+    public ScreenPrompt(ScreenPromptable parent, List<Text> text, int width, int height, Action action) {
         this.parent = parent;
         this.text = text;
 
@@ -56,7 +56,7 @@ public class ScreenPrompt implements GuiEventListener, Renderable {
         int closeX = (boxX + this.width) - CLOSE_BUTTON_WIDTH - BUTTON_MARGIN;
         int actionX = closeX - ACTION_BUTTON_WIDTH - BUTTON_MARGIN;
 
-        this.closeButton = new FlatButtonWidget(new Dim2i(closeX, buttonY, CLOSE_BUTTON_WIDTH, Layout.BUTTON_SHORT), Component.literal("Close"), this::close, true, false, PROMPT_THEME);
+        this.closeButton = new FlatButtonWidget(new Dim2i(closeX, buttonY, CLOSE_BUTTON_WIDTH, Layout.BUTTON_SHORT), new LiteralText("Close"), this::close, true, false, PROMPT_THEME);
 
         this.actionButton = new FlatButtonWidget(new Dim2i(actionX, buttonY, ACTION_BUTTON_WIDTH, Layout.BUTTON_SHORT), this.action.label, this::runAction, true, false, PROMPT_THEME);
     }
@@ -78,14 +78,14 @@ public class ScreenPrompt implements GuiEventListener, Renderable {
 
         int textMaxWidth = this.width - (Layout.INNER_MARGIN * 2);
 
-        var font = Minecraft.getInstance().font;
+        var font = Minecraft.getInstance().textRenderer;
 
         for (var paragraph : this.text) {
-            var formatted = font.split(paragraph, textMaxWidth);
+            var formatted = font.split(paragraph.getFormattedString(), textMaxWidth);
 
             for (var line : formatted) {
                 graphics.text(font, line, textX, textY, Colors.FOREGROUND, true);
-                textY += font.lineHeight + Layout.TEXT_LINE_SPACING;
+                textY += font.fontHeight + Layout.TEXT_LINE_SPACING;
             }
 
             textY += Layout.TEXT_PARAGRAPH_SPACING;
@@ -145,7 +145,7 @@ public class ScreenPrompt implements GuiEventListener, Renderable {
         this.close();
     }
 
-    public record Action(Component label, Runnable runnable) {
+    public record Action(Text label, Runnable runnable) {
 
     }
 }

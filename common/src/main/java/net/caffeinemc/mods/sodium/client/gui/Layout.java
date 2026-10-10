@@ -1,6 +1,6 @@
 package net.caffeinemc.mods.sodium.client.gui;
 
-import net.minecraft.client.gui.Font;
+import net.minecraft.client.render.TextRenderer;
 
 public class Layout {
     public static final int BUTTON_SHORT = 20;
@@ -50,12 +50,12 @@ public class Layout {
     public static final int SECTION_FOCUS_LEAD_ROWS = 3;
 
     // height of an option row or page-list entry: two lines of text tall
-    public static int entryHeight(Font font) {
-        return font.lineHeight * 2;
+    public static int entryHeight(TextRenderer font) {
+        return font.fontHeight * 2;
     }
 
     // height of a mod header in the page list: three lines of text tall
-    public static int pageHeaderHeight(Font font) {
-        return font.lineHeight * 3;
+    public static int pageHeaderHeight(TextRenderer font) {
+        return font.fontHeight * 3;
     }
 }

@@ -1,14 +1,14 @@
 package net.caffeinemc.mods.sodium.client.gpu.arena;
 
-import com.mojang.renderpearl.api.buffers.GpuBuffer;
-import com.mojang.blaze3d.systems.RenderSystem;
+import net.caffeinemc.mods.sodium.client.gpu.api.buffers.GpuBuffer;
+import net.caffeinemc.mods.sodium.client.gpu.RenderSystem;
 import net.caffeinemc.mods.sodium.client.gpu.arena.staging.StagingBuffer;
 import net.caffeinemc.mods.sodium.client.gui.Colors;
 import net.caffeinemc.mods.sodium.client.render.chunk.region.RenderRegion;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkMeshFormats;
 import net.caffeinemc.mods.sodium.client.util.MathUtil;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -524,7 +524,7 @@ public class ArenaAggregator {
                     MathUtil.toMib(dataType.getDeviceUsedMemory()),
                     MathUtil.toMib(dataType.getDeviceAllocatedMemory()),
                     dataType.pauseDeallocation ? "deallocation paused" : "");
-            graphics.text(Minecraft.getInstance().font, str, leftPadding, y, Colors.THEME_LIGHTER);
+            graphics.text(Minecraft.getInstance().textRenderer, str, leftPadding, y, Colors.THEME_LIGHTER);
             y += verticalPadding;
             var x = leftPadding;
             var arenaCount = dataType.arenas.size();
@@ -551,21 +551,21 @@ public class ArenaAggregator {
         }
 
         // show total copies and bytes
-        graphics.text(Minecraft.getInstance().font,
+        graphics.text(Minecraft.getInstance().textRenderer,
                 String.format("Defragmentation copies: %d (%d MiB)",
                         this.totalCopyCount, MathUtil.toMib(this.totalCopyBytes)),
                 leftPadding, 30, Colors.THEME_LIGHTER);
 
         // budget per frame
         if (this.lastDefragBudget != null) {
-            graphics.text(Minecraft.getInstance().font,
+            graphics.text(Minecraft.getInstance().textRenderer,
                     String.format("Defragmentation budget per frame: %d copies / %d MiB",
                             this.lastDefragBudget.getStartCopyCount(),
                             MathUtil.toMib(this.lastDefragBudget.getStartCopyBytes())),
                     leftPadding, 40, Colors.THEME_LIGHTER);
 
             // used budget
-            graphics.text(Minecraft.getInstance().font,
+            graphics.text(Minecraft.getInstance().textRenderer,
                     String.format("Defragmentation used this frame: %d copies / %d MiB",
                             this.lastDefragBudget.getUsedCopyCount(),
                             MathUtil.toMib(this.lastDefragBudget.getUsedCopyBytes())),
@@ -573,7 +573,7 @@ public class ArenaAggregator {
         }
 
         // allocation stats
-        graphics.text(Minecraft.getInstance().font,
+        graphics.text(Minecraft.getInstance().textRenderer,
                 String.format("Buffer allocations: %d (%d MiB)",
                         this.allocationCount, MathUtil.toMib(this.allocationBytes)),
                 leftPadding, 60, Colors.THEME_LIGHTER);

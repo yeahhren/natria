@@ -4,12 +4,12 @@ import net.caffeinemc.mods.sodium.client.model.quad.ModelQuadView;
 import net.caffeinemc.mods.sodium.client.model.color.ColorProvider;
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
 import net.caffeinemc.mods.sodium.api.util.ColorMixer;
-import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
+import net.minecraft.util.math.BlockPos;
+import net.caffeinemc.mods.sodium.client.util.Mth;
 
 public abstract class BlendedColorProvider<T> implements ColorProvider<T> {
     @Override
-    public void getColors(LevelSlice slice, BlockPos pos, BlockPos.MutableBlockPos scratchPos, T state, ModelQuadView quad, int[] output, boolean smooth) {
+    public void getColors(LevelSlice slice, BlockPos pos, BlockPos.Mutable scratchPos, T state, ModelQuadView quad, int[] output, boolean smooth) {
         if (smooth) {
             for (int vertexIndex = 0; vertexIndex < 4; vertexIndex++) {
                 output[vertexIndex] = this.getVertexColor(slice, pos, scratchPos, quad, state, vertexIndex);
@@ -22,7 +22,7 @@ public abstract class BlendedColorProvider<T> implements ColorProvider<T> {
         }
     }
 
-    private int getVertexColor(LevelSlice slice, BlockPos pos, BlockPos.MutableBlockPos scratchPos, ModelQuadView quad, T state, int vertexIndex) {
+    private int getVertexColor(LevelSlice slice, BlockPos pos, BlockPos.Mutable scratchPos, ModelQuadView quad, T state, int vertexIndex) {
         // The vertex position
         // We add a half-texel offset since we are sampling points within a color texture
         final float x = quad.getX(vertexIndex) - 0.5f;

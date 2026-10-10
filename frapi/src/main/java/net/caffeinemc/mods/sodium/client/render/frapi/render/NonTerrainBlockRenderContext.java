@@ -16,9 +16,6 @@
 
 package net.caffeinemc.mods.sodium.client.render.frapi.render;
 
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.ints.IntList;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.caffeinemc.mods.sodium.api.texture.SpriteUtil;
 import net.caffeinemc.mods.sodium.api.util.ColorARGB;
 import net.caffeinemc.mods.sodium.api.util.ColorMixer;
@@ -33,94 +30,40 @@ import net.caffeinemc.mods.sodium.client.render.texture.SpriteFinderCache;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadTransform;
+import net.fabricmc.fabric.api.client.renderer.v1.model.FabricBlockStateModel;
 import net.fabricmc.fabric.api.client.renderer.v1.render.AltModelBlockRenderer;
-import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.BlockTintsFactory;
-import net.minecraft.client.color.block.BlockColors;
-import net.minecraft.client.color.block.BlockTintSource;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.block.Block;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.client.render.model.block.BakedModel;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.WorldView;
 import org.joml.Vector3f;
-import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
-import java.util.List;
+import java.util.Random;
 
 public class NonTerrainBlockRenderContext extends AbstractBlockRenderContext implements AltModelBlockRenderer, QuadTransform {
     private final boolean allowAO;
-    private final BlockColors colorMap;
     private final SingleBlockLightDataCache lightDataCache = new SingleBlockLightDataCache();
 
     private boolean defaultAo;
     private final Vector3f offset = new Vector3f();
     private int tintCacheIndex = -1;
     private int tintCacheValue;
-    private boolean tintSourcesInitialized;
-    private final List<@Nullable BlockTintSource> tintSources = new ObjectArrayList<>();
-    private final IntList computedTintValues = new IntArrayList();
 
-    public NonTerrainBlockRenderContext(boolean ambientOcclusion, boolean cull, BlockColors blockColors) {
+    public NonTerrainBlockRenderContext(boolean ambientOcclusion, boolean cull) {
         this.allowAO = ambientOcclusion;
         this.enableCulling = cull;
-        this.colorMap = blockColors;
         this.lighters = new LightPipelineProvider(this.lightDataCache);
-        this.random = new SingleThreadedRandomSource(42L);
+        this.random = new Random(42L);
     }
 
-    private void configureTintCache(final BlockState blockState, BlockAndTintGetter level, BlockPos pos) {
-        List<BlockTintSource> tintSources = this.colorMap.getTintSources(blockState);
-        int tintSourceCount = tintSources.size();
-
-        if (tintSourceCount > 0) {
-            this.tintSources.addAll(tintSources);
-
-            for (int i = 0; i < tintSourceCount; ++i) {
-                this.computedTintValues.add(-1);
-            }
-        } else {
-            final BlockTintsFactory factory = BlockColorRegistry.getFactory(blockState);
-
-            if (factory != null) {
-                factory.collect(blockState, level, pos, this.computedTintValues);
-            }
-
-            if (!this.computedTintValues.isEmpty()) {
-                for (int i = 0; i < this.computedTintValues.size(); i++) {
-                    this.tintSources.add(null);
-                }
-            }
-        }
-    }
-
-    private int computeTintColor(final BlockAndTintGetter level, final BlockState state, final BlockPos pos, final int tintIndex) {
-        if (!this.tintSourcesInitialized) {
-            this.configureTintCache(state, level, pos);
-            this.tintSourcesInitialized = true;
-        }
-
-        if (tintIndex >= this.tintSources.size()) {
-            return -1;
-        } else {
-            BlockTintSource tintSource = this.tintSources.set(tintIndex, null);
-
-            if (tintSource != null) {
-                int computedTintValue = tintSource.colorInWorld(state, level, pos);
-                this.computedTintValues.set(tintIndex, computedTintValue);
-                return computedTintValue;
-            } else {
-                return this.computedTintValues.getInt(tintIndex);
-            }
-        }
-    }
-
-    private int getTintColor(final BlockAndTintGetter level, final BlockState state, final BlockPos pos, final int tintIndex) {
+    private int getTintColor(final WorldView level, final BlockState state, final BlockPos pos, final int tintIndex) {
         if (this.tintCacheIndex == tintIndex) {
             return this.tintCacheValue;
         } else {
-            int tintColor = this.computeTintColor(level, state, pos, tintIndex);
+            int tintColor = 0xFF000000 | state.getBlock().getColorTint(level, pos, tintIndex);
             this.tintCacheIndex = tintIndex;
             this.tintCacheValue = tintColor;
             return tintColor;
@@ -129,23 +72,30 @@ public class NonTerrainBlockRenderContext extends AbstractBlockRenderContext imp
 
     private void resetTintCache() {
         this.tintCacheIndex = -1;
-
-        if (this.tintSourcesInitialized) {
-            this.tintSources.clear();
-            this.computedTintValues.clear();
-            this.tintSourcesInitialized = false;
-        }
     }
 
     @Override
-    public void tesselateBlock(QuadEmitter output, float x, float y, float z, BlockAndTintGetter level, BlockPos pos, BlockState blockState, BlockStateModel model, long seed) {
+    public void tesselateBlock(@NonNull QuadEmitter output, float x, float y, float z, @NonNull WorldView level, @NonNull BlockPos pos, BlockState blockState, @NonNull BakedModel model, long seed) {
         this.level = level;
         this.state = blockState;
         this.pos = pos;
 
-        Vec3 offset = blockState.getOffset(pos);
-        this.offset.set(x + offset.x, y + offset.y, z + offset.z);
-        this.defaultAo = this.allowAO && blockState.getLightEmission() == 0;
+        Block block = blockState.getBlock();
+        Block.OffsetType offsetType = block.getOffsetType();
+        float offsetX = 0.0f, offsetY = 0.0f, offsetZ = 0.0f;
+
+        if (offsetType != Block.OffsetType.NONE) {
+            long hash = MathHelper.hashCode(pos.getX(), pos.getY(), pos.getZ());
+            offsetX = (float) ((((hash >> 16) & 15L) / 15.0F - 0.5D) * 0.5D);
+            offsetZ = (float) ((((hash >> 24) & 15L) / 15.0F - 0.5D) * 0.5D);
+
+            if (offsetType == Block.OffsetType.XYZ) {
+                offsetY = (float) ((((hash >> 20) & 15L) / 15.0F - 1.0D) * 0.2D);
+            }
+        }
+
+        this.offset.set(x + offsetX, y + offsetY, z + offsetZ);
+        this.defaultAo = this.allowAO && block.getLight() == 0 && model.useAmbientOcclusion();
 
         this.lightDataCache.reset(pos, level);
         this.prepareCulling(this.enableCulling);
@@ -155,14 +105,13 @@ public class NonTerrainBlockRenderContext extends AbstractBlockRenderContext imp
         output.clear();
         output.pushTransform(this);
 
-        model.emitQuads(output, level, pos, this.state, this.random, this::isFaceCulled);
+        ((FabricBlockStateModel) model).emitQuads(output, level, pos, this.state, this.random, this::isFaceCulled);
 
         this.level = null;
         output.popTransform();
         this.lightDataCache.release();
         this.resetTintCache();
     }
-
     @Override
     protected void processQuad(MutableQuadViewImpl quad) {
         // The quad's ambientOcclusion TriState overrides the model default and TRUE only has an effect if AO is enabled globally, per the FRAPI MutableQuadView#ambientOcclusion contract.

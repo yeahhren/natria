@@ -1,22 +1,21 @@
 package net.caffeinemc.mods.sodium.client.render.chunk;
 
-import com.mojang.renderpearl.api.buffers.GpuBuffer;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.buffers.Std140Builder;
-import com.mojang.blaze3d.systems.RenderSystem;
+import net.caffeinemc.mods.sodium.client.gpu.api.buffers.GpuBuffer;
+import net.caffeinemc.mods.sodium.client.gpu.api.buffers.GpuBufferSlice;
+import net.caffeinemc.mods.sodium.client.gpu.api.buffers.Std140Builder;
+import net.caffeinemc.mods.sodium.client.gpu.api.device.GpuBackend;
+import net.caffeinemc.mods.sodium.client.gpu.RenderSystem;
 import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.caffeinemc.mods.sodium.client.gpu.GPULimits;
 import net.caffeinemc.mods.sodium.client.render.chunk.region.RenderRegion;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.impl.CompactChunkVertex;
 import net.caffeinemc.mods.sodium.client.util.FogParameters;
-import net.caffeinemc.mods.sodium.mixin.core.render.texture.TextureAtlasAccessor;
+import net.caffeinemc.mods.sodium.client.gpu.api.buffers.DynamicGpuDataStorage;
+import net.caffeinemc.mods.sodium.client.gpu.api.buffers.DynamicGpuDataStorageMapped;
+import net.caffeinemc.mods.sodium.client.render.texture.ExtendedTextureAtlas;
+import net.caffeinemc.mods.sodium.client.render.texture.TextureFilteringMethod;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.TextureFilteringMethod;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.DynamicGpuDataStorage;
-import net.minecraft.client.renderer.DynamicGpuDataStorageMapped;
-import net.minecraft.client.renderer.DynamicGpuDataStorageNonMapped;
-import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.world.ClientWorld;
 import org.joml.Matrix4f;
 import org.jspecify.annotations.NonNull;
 import org.lwjgl.system.MemoryStack;
@@ -37,9 +36,9 @@ public class UniformBufferManager {
 
     private boolean hasUpdatedThisFrame = false;
 
-    public UniformBufferManager(ClientLevel level, int renderDistance) {
+    public UniformBufferManager(ClientWorld level, int renderDistance) {
         int renderDistanceDiameter = (2 * renderDistance) + 1;
-        int totalVerticalDistance = level.getMaxSectionY() - level.getMinSectionY() + 1;
+        int totalVerticalDistance = 15 - 0 + 1;
 
         int regionsX = (renderDistanceDiameter + (2 * RenderRegion.REGION_WIDTH) - 2) / RenderRegion.REGION_WIDTH;
         int regionsY = (totalVerticalDistance + (2 * RenderRegion.REGION_HEIGHT) - 2) / RenderRegion.REGION_HEIGHT;
@@ -106,9 +105,7 @@ public class UniformBufferManager {
         double subTexelPrecision = (1 << GPULimits.getSubTexelPrecisionBits());
         double subTexelOffset = 1.0f / CompactChunkVertex.TEXTURE_MAX_VALUE;
 
-        var textureAtlas = (TextureAtlasAccessor) Minecraft.getInstance()
-                .getTextureManager()
-                .getTexture(TextureAtlas.LOCATION_BLOCKS);
+        var textureAtlas = (ExtendedTextureAtlas) Minecraft.getInstance().getBlocksAtlas();
 
         this.uniformData = this.uniformStorage.writeData(new GlobalUniforms(
                 new Matrix4f(matrices.projection()),
@@ -119,8 +116,12 @@ public class UniformBufferManager {
                 1.0f / textureAtlas.sodium$getWidth(), 1.0f / textureAtlas.sodium$getHeight(),
                 (float) (subTexelOffset - (((1.0D / textureAtlas.sodium$getWidth()) / subTexelPrecision))),
                 (float) (subTexelOffset - (((1.0D / textureAtlas.sodium$getHeight()) / subTexelPrecision))),
-                (float) (1.0 / (Minecraft.getInstance().options.chunkSectionFadeInTime().get() * 1000.0)),
-                Minecraft.getInstance().options.textureFiltering().get() == TextureFilteringMethod.RGSS ? 1 : 0
+                (float) (1.0 / (SodiumClientMod.options().quality.chunkFadeInDuration * 1000.0)),
+                SodiumClientMod.options().quality.textureFiltering == TextureFilteringMethod.RGSS ? 1 : 0,
+                fogParameters.mode(),
+                fogParameters.density(),
+                1.0f / Minecraft.getInstance().width, 1.0f / Minecraft.getInstance().height,
+                RenderSystem.getDevice().getBackend() == GpuBackend.GL21
         ));
     }
 
@@ -199,11 +200,16 @@ public class UniformBufferManager {
             float subTexelOffsetX,
             float subTexelOffsetY,
             float fadeInFactor,
-            int useRgbaTextureFiltering
+            int useRgbaTextureFiltering,
+            int fogMode,
+            float fogDensity,
+            float screenWidthInverse,
+            float screenHeightInverse,
+            boolean legacy
     ) implements DynamicGpuDataStorage.DynamicGpuData {
         @Override
         public void write(@NonNull ByteBuffer byteBuffer) {
-            Std140Builder.intoBuffer(byteBuffer)
+            var builder = Std140Builder.intoBuffer(byteBuffer)
                     .putMat4f(this.projection)
                     .putMat4f(this.modelView)
                     .putVec4(this.fogRed, this.fogGreen, this.fogBlue, this.fogAlpha)
@@ -211,8 +217,18 @@ public class UniformBufferManager {
                     .putVec2(this.renderFogStart, this.renderFogEnd)
                     .putVec2(this.textureAtlasWidthInverse, this.textureAtlasHeightInverse)
                     .putVec2(this.subTexelOffsetX, this.subTexelOffsetY)
-                    .putFloat(this.fadeInFactor)
-                    .putInt(this.useRgbaTextureFiltering)
+                    .putFloat(this.fadeInFactor);
+
+            if (this.legacy) {
+                builder.putFloat(this.useRgbaTextureFiltering)
+                        .putFloat(this.fogMode);
+            } else {
+                builder.putInt(this.useRgbaTextureFiltering)
+                        .putInt(this.fogMode);
+            }
+
+            builder.putFloat(this.fogDensity)
+                    .putVec2(this.screenWidthInverse, this.screenHeightInverse)
                     .get();
         }
     }

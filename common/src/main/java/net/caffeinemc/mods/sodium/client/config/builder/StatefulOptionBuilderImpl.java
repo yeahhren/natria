@@ -11,8 +11,8 @@ import net.caffeinemc.mods.sodium.client.config.structure.StatefulOption;
 import net.caffeinemc.mods.sodium.client.config.value.ConstantValue;
 import net.caffeinemc.mods.sodium.client.config.value.DependentValue;
 import net.caffeinemc.mods.sodium.client.config.value.DynamicValue;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.text.Text;
+import net.minecraft.resource.Identifier;
 import org.apache.commons.lang3.Validate;
 
 import java.util.Collection;
@@ -23,7 +23,7 @@ import java.util.function.Supplier;
 
 abstract class StatefulOptionBuilderImpl<O extends StatefulOption<V>, V> extends OptionBuilderImpl<O> implements StatefulOptionBuilder<V> {
     private StorageEventHandler storage;
-    private Function<V, Component> tooltipProvider;
+    private Function<V, Text> tooltipProvider;
     private OptionImpact impact;
     private Set<Identifier> flags;
     private DependentValue<V> defaultValue;
@@ -56,7 +56,7 @@ abstract class StatefulOptionBuilderImpl<O extends StatefulOption<V>, V> extends
         return this.getFirstNotNull(this.storage, StatefulOption::getStorage);
     }
 
-    Function<V, Component> getTooltipProvider() {
+    Function<V, Text> getTooltipProvider() {
         return this.getFirstNotNull(this.tooltipProvider, StatefulOption::getTooltipProvider);
     }
 
@@ -93,7 +93,7 @@ abstract class StatefulOptionBuilderImpl<O extends StatefulOption<V>, V> extends
     }
 
     @Override
-    public StatefulOptionBuilder<V> setTooltip(Component tooltip) {
+    public StatefulOptionBuilder<V> setTooltip(Text tooltip) {
         Validate.notNull(tooltip, "Argument must not be null");
         Validate.notBlank(tooltip.getString(), "Tooltip must not be blank");
 
@@ -102,7 +102,7 @@ abstract class StatefulOptionBuilderImpl<O extends StatefulOption<V>, V> extends
     }
 
     @Override
-    public StatefulOptionBuilder<V> setTooltip(Function<V, Component> tooltip) {
+    public StatefulOptionBuilder<V> setTooltip(Function<V, Text> tooltip) {
         Validate.notNull(tooltip, "Argument must not be null");
 
         this.tooltipProvider = tooltip;
@@ -166,7 +166,7 @@ abstract class StatefulOptionBuilderImpl<O extends StatefulOption<V>, V> extends
     }
 
     @Override
-    public StatefulOptionBuilder<V> setName(Component name) {
+    public StatefulOptionBuilder<V> setName(Text name) {
         super.setName(name);
         return this;
     }

@@ -10,9 +10,12 @@
     "requireAnnotations": true
   },
   "client": [
-    "core.model.quad.BakedQuadMixin",
-    "fabric.LevelSliceMixin",
-    "features.render.model.ItemModelGeneratorMixin",
-    "features.world.biome.BiomeMixin"
+    "core.model.quad.MixinBakedQuad",
+    "fabric.MixinBlockEntity",
+    "fabric.MixinBlockRenderDispatcher",
+    "fabric.MixinLevelSlice",
+    "fabric.MixinTextureAtlas",
+    "fabric.MixinWorldView",
+    "features.render.model.MixinItemModelGenerator"
   ]
 }

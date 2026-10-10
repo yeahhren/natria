@@ -1,7 +1,7 @@
 package net.caffeinemc.mods.sodium.client.util.color;
 
 import net.caffeinemc.mods.sodium.api.util.ColorARGB;
-import net.minecraft.util.Mth;
+import net.caffeinemc.mods.sodium.client.util.Mth;
 
 public class BoxBlur {
     public static void blur(int[] src, int[] tmp, int width, int height, int radius) {

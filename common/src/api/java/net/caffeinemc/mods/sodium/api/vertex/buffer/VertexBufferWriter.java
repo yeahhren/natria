@@ -1,20 +1,20 @@
 package net.caffeinemc.mods.sodium.api.vertex.buffer;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import net.minecraft.client.render.vertex.BufferBuilder;
+import net.minecraft.client.render.vertex.VertexFormat;
 import net.caffeinemc.mods.sodium.api.memory.MemoryIntrinsics;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.system.MemoryStack;
 
 public interface VertexBufferWriter {
     /**
-     * Converts a {@link VertexConsumer} into a {@link VertexBufferWriter}.
+     * Converts a {@link BufferBuilder} into a {@link VertexBufferWriter}.
      *
      * @param consumer The vertex consumer to create a writer for
      * @return An implementation of {@link VertexBufferWriter} which will write vertices into {@param consumer}
      * @throws IllegalArgumentException If the vertex consumer does not implement the necessary interface
      */
-    static VertexBufferWriter of(VertexConsumer consumer) {
+    static VertexBufferWriter of(BufferBuilder consumer) {
         if (consumer instanceof VertexBufferWriter writer && writer.canUseIntrinsics()) {
             return writer;
         }
@@ -23,14 +23,14 @@ public interface VertexBufferWriter {
     }
 
     /**
-     * Converts a {@link VertexConsumer} into a {@link VertexBufferWriter} if possible.
+     * Converts a {@link BufferBuilder} into a {@link VertexBufferWriter} if possible.
      *
      * @param consumer The vertex consumer to create a writer for
      * @return An implementation of {@link VertexBufferWriter} which will write vertices into {@param consumer}, or null
      * if the vertex consumer does not implement the necessary interface
      */
     @Nullable
-    static VertexBufferWriter tryOf(VertexConsumer consumer) {
+    static VertexBufferWriter tryOf(BufferBuilder consumer) {
         if (consumer instanceof VertexBufferWriter writer && writer.canUseIntrinsics()) {
             return writer;
         }
@@ -38,7 +38,7 @@ public interface VertexBufferWriter {
         return null;
     }
 
-    private static RuntimeException createUnsupportedVertexConsumerThrowable(VertexConsumer consumer) {
+    private static RuntimeException createUnsupportedVertexConsumerThrowable(BufferBuilder consumer) {
         var clazz = consumer.getClass();
         var name = clazz.getName();
 
@@ -64,7 +64,7 @@ public interface VertexBufferWriter {
     void push(MemoryStack stack, long ptr, int count, VertexFormat format);
 
     /**
-     * If this {@link VertexBufferWriter} passes through data to nested {@link VertexConsumer} implementations,
+     * If this {@link VertexBufferWriter} passes through data to nested {@link BufferBuilder} implementations,
      * this method should be implemented to check that the nested implementations also support use of VertexBufferWriter
      * methods.
      * @return true if the inner consumer is also a valid {@link VertexBufferWriter} that can use intrinsics

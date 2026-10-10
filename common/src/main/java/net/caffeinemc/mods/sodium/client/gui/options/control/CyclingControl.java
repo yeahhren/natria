@@ -1,7 +1,7 @@
 package net.caffeinemc.mods.sodium.client.gui.options.control;
 
-import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.cursor.CursorTypes;
+import net.caffeinemc.mods.sodium.client.gui.input.InputConstants;
+import net.caffeinemc.mods.sodium.client.gui.cursor.CursorTypes;
 import net.caffeinemc.mods.sodium.client.config.structure.EnumOption;
 import net.caffeinemc.mods.sodium.client.config.structure.Option;
 import net.caffeinemc.mods.sodium.client.gui.ColorTheme;
@@ -9,11 +9,11 @@ import net.caffeinemc.mods.sodium.client.gui.Colors;
 import net.caffeinemc.mods.sodium.client.gui.Layout;
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screen.Screen;
+import net.caffeinemc.mods.sodium.client.gui.input.KeyEvent;
+import net.caffeinemc.mods.sodium.client.gui.input.MouseButtonEvent;
+import net.minecraft.text.Text;
 import org.apache.commons.lang3.Validate;
 
 public class CyclingControl<T extends Enum<T>> implements Control {
@@ -67,7 +67,7 @@ public class CyclingControl<T extends Enum<T>> implements Control {
             }
 
             var value = this.option.getValidatedValue();
-            Component name = this.option.getElementName(value);
+            Text name = this.option.getElementName(value);
 
             int strWidth = this.getStringWidth(name);
             this.drawString(graphics, name, this.getLimitX() - strWidth - Layout.OPTION_TEXT_SIDE_PADDING, this.getCenterY() + Layout.REGULAR_TEXT_BASELINE_OFFSET, Colors.FOREGROUND);
@@ -83,7 +83,7 @@ public class CyclingControl<T extends Enum<T>> implements Control {
             if (this.isResetOverlayActive()) return false;
 
             if (this.option.isEnabled() && event.button() == InputConstants.MOUSE_BUTTON_LEFT && this.isMouseOver(event.x(), event.y())) {
-                this.cycleControl(Minecraft.getInstance().hasShiftDown());
+                this.cycleControl(InputConstants.hasShiftDown());
                 return true;
             }
 
@@ -95,7 +95,7 @@ public class CyclingControl<T extends Enum<T>> implements Control {
             if (!this.isFocused()) return false;
 
             if (event.isSelection()) {
-                this.cycleControl(Minecraft.getInstance().hasShiftDown());
+                this.cycleControl(InputConstants.hasShiftDown());
                 return true;
             }
 

@@ -1,7 +1,7 @@
 package net.caffeinemc.mods.sodium.client.util;
 
-import net.minecraft.util.RandomSource;
+import java.util.Random;
 
 public interface WeightedRandomListExtension<T> {
-    T sodium$getQuick(RandomSource random);
+    T sodium$getQuick(Random random);
 }

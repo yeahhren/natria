@@ -1,7 +1,8 @@
 package net.caffeinemc.mods.sodium.client.gui.widgets;
 
-import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.cursor.CursorTypes;
+import net.caffeinemc.mods.sodium.client.gui.Texts;
+import net.caffeinemc.mods.sodium.client.gui.input.InputConstants;
+import net.caffeinemc.mods.sodium.client.gui.cursor.CursorTypes;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceMap;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
 import net.caffeinemc.mods.sodium.client.config.ConfigManager;
@@ -13,14 +14,14 @@ import net.caffeinemc.mods.sodium.client.gui.VideoSettingsScreen;
 import net.caffeinemc.mods.sodium.client.gui.options.control.AbstractOptionList;
 import net.caffeinemc.mods.sodium.client.gui.options.control.ExternalButtonControl;
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.ComponentPath;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.navigation.FocusNavigationEvent;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.text.Formatting;
+import net.caffeinemc.mods.sodium.client.gui.components.ComponentPath;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
+import net.caffeinemc.mods.sodium.client.gui.components.FocusNavigationEvent;
+import net.minecraft.client.gui.screen.Screen;
+import net.caffeinemc.mods.sodium.client.gui.input.MouseButtonEvent;
+import net.minecraft.text.Text;
+import net.minecraft.resource.Identifier;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -292,7 +293,7 @@ public class OptionListWidget extends AbstractOptionList {
         final boolean iconMonochrome;
 
         public ModHeaderWidget(AbstractOptionList list, Dim2i dim, ModOptions modOptions, ColorTheme theme) {
-            super(list, dim, ChatFormatting.BOLD + modOptions.name(), theme.themeLighter, Colors.BACKGROUND_DARKER, () -> resetAllOptions(modOptions));
+            super(list, dim, Formatting.BOLD + modOptions.name(), theme.themeLighter, Colors.BACKGROUND_DARKER, () -> resetAllOptions(modOptions));
             this.icon = modOptions.icon();
             this.iconMonochrome = modOptions.iconMonochrome();
         }
@@ -329,7 +330,7 @@ public class OptionListWidget extends AbstractOptionList {
 
     private static class GroupHeaderWidget extends HeaderWidget {
         public GroupHeaderWidget(AbstractOptionList list, Dim2i dim, String title) {
-            super(list, dim, ChatFormatting.BOLD + title, Colors.FOREGROUND, Colors.BACKGROUND_MEDIUM, null);
+            super(list, dim, Formatting.BOLD + title, Colors.FOREGROUND, Colors.BACKGROUND_MEDIUM, null);
         }
     }
 
@@ -364,10 +365,10 @@ public class OptionListWidget extends AbstractOptionList {
         public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
             super.extractRenderState(graphics, mouseX, mouseY, delta);
 
-            Component buttonText = ExternalButtonControl.formatExternalButtonText(true, this.theme);
+            Text buttonText = ExternalButtonControl.formatExternalButtonText(true, this.theme);
 
             this.drawString(graphics, buttonText,
-                    this.getLimitX() - Layout.OPTION_TEXT_SIDE_PADDING - this.font.width(buttonText),
+                    this.getLimitX() - Layout.OPTION_TEXT_SIDE_PADDING - Texts.width(this.font, buttonText),
                     this.getCenterY() + Layout.REGULAR_TEXT_BASELINE_OFFSET,
                     Colors.FOREGROUND);
 

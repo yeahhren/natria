@@ -22,17 +22,17 @@ import net.caffeinemc.mods.sodium.client.render.texture.SpriteFinderCache;
 import net.caffeinemc.mods.sodium.client.services.PlatformModelAccess;
 import net.caffeinemc.mods.sodium.client.services.PlatformModelEmitter;
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.ModelBlockRenderer;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
-import net.minecraft.core.BlockPos;
-import net.minecraft.util.TriState;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
-import net.minecraft.world.phys.Vec3;
+import net.caffeinemc.mods.sodium.client.util.TriState;
+import net.minecraft.block.Block;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.client.render.block.BlockLayer;
+import net.minecraft.client.render.model.block.BakedModel;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Random;
 
 public class BlockRenderer extends AbstractBlockRenderContext {
     private final ColorProviderRegistry colorProviderRegistry;
@@ -42,11 +42,11 @@ public class BlockRenderer extends AbstractBlockRenderContext {
     private ChunkBuildBuffers buffers;
 
     private final Vector3f posOffset = new Vector3f();
-    private final BlockPos.MutableBlockPos scratchPos = new BlockPos.MutableBlockPos();
+    private final BlockPos.Mutable scratchPos = new BlockPos.Mutable();
     @Nullable
     private ColorProvider<BlockState> colorProvider;
     private TranslucentGeometryCollector collector;
-    private final boolean cutoutLeaves;
+    private BlockLayer blockLayer;
 
     private final ColorProvider<BlockState> mutableColorProvider = PlatformModelAccess.getInstance().createMutableColorProvider();
 
@@ -54,8 +54,7 @@ public class BlockRenderer extends AbstractBlockRenderContext {
         this.colorProviderRegistry = colorRegistry;
         this.lighters = lighters;
 
-        this.random = new SingleThreadedRandomSource(42L);
-        this.cutoutLeaves = Minecraft.getInstance().options.cutoutLeaves().get();
+        this.random = new Random(42L);
     }
 
     public void prepare(ChunkBuildBuffers buffers, LevelSlice level, TranslucentGeometryCollector collector) {
@@ -72,30 +71,40 @@ public class BlockRenderer extends AbstractBlockRenderContext {
         this.slice = null;
     }
 
-    public void renderModel(BlockStateModel model, BlockState state, BlockPos pos, BlockPos origin) {
+    public void renderModel(BakedModel model, BlockState state, BlockPos pos, BlockPos origin) {
         this.state = state;
         this.pos = pos;
 
+        Block block = state.getBlock();
+        block.updateShape(this.level, pos);
+
         this.prepareAoInfo(true);
 
-
         this.posOffset.set(origin.getX(), origin.getY(), origin.getZ());
-        if (state.hasOffsetFunction()) {
-            Vec3 modelOffset = state.getOffset(pos);
-            this.posOffset.add((float) modelOffset.x, (float) modelOffset.y, (float) modelOffset.z);
+
+        Block.OffsetType offsetType = block.getOffsetType();
+
+        if (offsetType != Block.OffsetType.NONE) {
+            long hash = MathHelper.hashCode(pos.getX(), pos.getY(), pos.getZ());
+            float offsetX = (float) ((((hash >> 16) & 15L) / 15.0F - 0.5D) * 0.5D);
+            float offsetZ = (float) ((((hash >> 24) & 15L) / 15.0F - 0.5D) * 0.5D);
+            float offsetY = 0.0f;
+
+            if (offsetType == Block.OffsetType.XYZ) {
+                offsetY = (float) ((((hash >> 20) & 15L) / 15.0F - 1.0D) * 0.2D);
+            }
+
+            this.posOffset.add(offsetX, offsetY, offsetZ);
         }
 
-        this.colorProvider = this.colorProviderRegistry.getColorProvider(state.getBlock());
+        this.colorProvider = this.colorProviderRegistry.getColorProvider(block);
+        this.blockLayer = block.getRenderLayer();
 
         this.prepareCulling(true);
 
-        this.random.setSeed(state.getSeed(pos));
-
-        this.forceOpaque = ModelBlockRenderer.forceOpaque(this.cutoutLeaves, state);
+        this.random.setSeed(MathHelper.hashCode(pos.getX(), pos.getY(), pos.getZ()));
 
         PlatformModelEmitter.getInstance().emitModel(model, this::isFaceCulled, this.getForEmitting(), this.random, this.level, pos, state, this::bufferDefaultModel);
-
-        this.forceOpaque = false;
     }
 
     /**
@@ -113,8 +122,13 @@ public class BlockRenderer extends AbstractBlockRenderContext {
         }
         final boolean emissive = quad.emissive();
 
-        final ChunkSectionLayer blendMode = quad.getRenderType();
-        final Material material = DefaultMaterials.forChunkLayer(this.forceOpaque ? ChunkSectionLayer.SOLID : blendMode);
+        BlockLayer blendMode = quad.getRenderType();
+
+        if (blendMode == null) {
+            blendMode = this.blockLayer;
+        }
+
+        final Material material = DefaultMaterials.forChunkLayer(blendMode);
 
         this.tintQuad(quad);
         this.shadeQuad(quad, lightMode, emissive, shadeMode);

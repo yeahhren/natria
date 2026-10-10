@@ -8,9 +8,11 @@ import net.caffeinemc.mods.sodium.client.util.collections.DoubleBufferedQueue;
 import net.caffeinemc.mods.sodium.client.util.collections.ReadQueue;
 import net.caffeinemc.mods.sodium.client.util.collections.WriteQueue;
 import net.caffeinemc.mods.sodium.client.util.task.CancellationToken;
-import net.minecraft.core.SectionPos;
-import net.minecraft.util.Mth;
-import net.minecraft.world.level.Level;
+import net.caffeinemc.mods.sodium.client.util.SectionPos;
+import net.caffeinemc.mods.sodium.client.util.Mth;
+import net.minecraft.world.World;
+
+// TODO (for ren): implement rasterised occlusion culling off-thread
 
 /*
  * TODO idea: traverse octants of the world with separate threads for better performance?
@@ -20,7 +22,7 @@ import net.minecraft.world.level.Level;
  */
 public class OcclusionCuller {
     private final SectionStorage sections;
-    private final Level level;
+    private final World level;
     private final DoubleBufferedQueue<RenderSection> queue = new DoubleBufferedQueue<>();
 
     private int outOfWorldRadius;
@@ -204,7 +206,7 @@ public class OcclusionCuller {
     }
 
 
-    public OcclusionCuller(SectionStorage sections, Level level) {
+    public OcclusionCuller(SectionStorage sections, World level) {
         this.sections = sections;
         this.level = level;
     }
@@ -521,15 +523,15 @@ public class OcclusionCuller {
     }
 
     private void init(WriteQueue<RenderSection> queue) {
-        if (this.origin.getY() < this.level.getMinSectionY()) {
+        if (this.origin.getY() < 0) {
             // below the level
             this.outOfWorldRadius = 0;
-            this.outOfWorldHeight = this.level.getMinSectionY();
+            this.outOfWorldHeight = 0;
             this.outOfWorldDirection = GraphDirection.DOWN;
-        } else if (this.origin.getY() > this.level.getMaxSectionY()) {
+        } else if (this.origin.getY() > 15) {
             // above the level
             this.outOfWorldRadius = 0;
-            this.outOfWorldHeight = this.level.getMaxSectionY();
+            this.outOfWorldHeight = 15;
             this.outOfWorldDirection = GraphDirection.UP;
         } else {
             this.outOfWorldRadius = -1;

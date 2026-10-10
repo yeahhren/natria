@@ -1,7 +1,7 @@
 package net.caffeinemc.mods.sodium.client.gui;
 
 import net.caffeinemc.mods.sodium.api.util.ColorARGB;
-import net.minecraft.util.Mth;
+import net.caffeinemc.mods.sodium.client.util.Mth;
 
 // colors in ARGB format
 public class Colors {

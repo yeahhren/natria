@@ -1,14 +1,13 @@
 package net.caffeinemc.mods.sodium.client.services;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
-import net.minecraft.client.Camera;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
-import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.Level;
+import net.minecraft.client.render.Culler;
+import net.minecraft.client.render.block.BlockLayer;
+import net.minecraft.client.render.vertex.BufferBuilder;
+import net.minecraft.client.render.world.WorldRenderer;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import org.joml.Matrix4f;
 
 import java.util.List;
@@ -33,7 +32,7 @@ public interface PlatformLevelRenderHooks {
      * @param mainCamera       The current camera
      * @param cullingFrustum   The current frustum
      */
-    void runChunkLayerEvents(RenderType renderLayer, Level level, LevelRenderer levelRenderer, Matrix4f modelMatrix, Matrix4f projectionMatrix, int ticks, Camera mainCamera, Frustum cullingFrustum);
+    void runChunkLayerEvents(BlockLayer renderLayer, World level, WorldRenderer levelRenderer, Matrix4f modelMatrix, Matrix4f projectionMatrix, int ticks, Entity camera, Culler cullingFrustum);
 
     /**
      * Returns any NeoForge chunk renderers to run. <b>This is not thread safe.</b>
@@ -41,7 +40,7 @@ public interface PlatformLevelRenderHooks {
      * @param origin The origin of the current chunk
      * @return Any NeoForge chunk renderers to run
      */
-    List<?> retrieveChunkMeshAppenders(Level level, BlockPos origin);
+    List<?> retrieveChunkMeshAppenders(World level, BlockPos origin);
 
     /**
      * Runs any NeoForge chunk renderers.
@@ -51,5 +50,5 @@ public interface PlatformLevelRenderHooks {
      * @param slice          The current level slice
      * @param origin         The origin of the current chunk
      */
-    void runChunkMeshAppenders(List<?> renderers, Function<ChunkSectionLayer, VertexConsumer> typeToConsumer, LevelSlice slice, BlockPos origin);
+    void runChunkMeshAppenders(List<?> renderers, Function<BlockLayer, BufferBuilder> typeToConsumer, LevelSlice slice, BlockPos origin);
 }

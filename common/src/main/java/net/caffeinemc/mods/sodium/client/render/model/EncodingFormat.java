@@ -20,15 +20,11 @@ import com.google.common.base.Preconditions;
 import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFacing;
 import net.caffeinemc.mods.sodium.client.render.helper.GeometryHelper;
 import net.caffeinemc.mods.sodium.client.render.helper.ModelHelper;
-import net.minecraft.util.TriState;
-import org.apache.commons.lang3.ArrayUtils;
+import net.caffeinemc.mods.sodium.client.util.Mth;
+import net.caffeinemc.mods.sodium.client.util.TriState;
+import net.minecraft.client.render.block.BlockLayer;
+import net.minecraft.util.math.Direction;
 import org.jspecify.annotations.Nullable;
-
-import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
-import net.minecraft.client.renderer.item.ItemStackRenderState;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.core.Direction;
-import net.minecraft.util.Mth;
 
 /**
  * Holds all the array offsets and bit-wise encoders/decoders for
@@ -91,39 +87,25 @@ public final class EncodingFormat {
     private static final int DIRECTION_COUNT = Direction.values().length;
     private static final int NULLABLE_DIRECTION_COUNT = DIRECTION_COUNT + 1;
 
-    private static final ChunkSectionLayer[] CHUNK_SECTION_LAYERS = ChunkSectionLayer.values();
-    private static final int CHUNK_SECTION_LAYER_COUNT = CHUNK_SECTION_LAYERS.length;
-    private static final RenderType[] ITEM_RENDER_TYPES = ItemRenderType.RENDER_TYPES;
-    private static final int ITEM_RENDER_TYPE_COUNT = ITEM_RENDER_TYPES.length;
-    private static final RenderType[] ITEM_GLINT_RENDER_TYPES = ItemGlintRenderType.RENDER_TYPES;
-    private static final int ITEM_GLINT_RENDER_TYPE_COUNT = ITEM_GLINT_RENDER_TYPES.length;
-    private static final RenderType[] ITEM_GLINT_SPECIAL_RENDER_TYPES = ItemGlintSpecialRenderType.RENDER_TYPES;
-    private static final int ITEM_GLINT_SPECIAL_RENDER_TYPE_COUNT = ITEM_GLINT_SPECIAL_RENDER_TYPES.length;
+    private static final BlockLayer[] BLOCK_LAYERS = BlockLayer.values();
+    private static final int NULLABLE_BLOCK_LAYER_COUNT = BLOCK_LAYERS.length + 1;
     private static final TriState[] TRI_STATES = TriState.values();
     private static final int TRI_STATE_COUNT = TRI_STATES.length;
-    private static final ItemStackRenderState.@Nullable FoilType[] NULLABLE_FOIL_TYPES = ArrayUtils.add(ItemStackRenderState.FoilType.values(), null);
-    private static final int NULLABLE_FOIL_TYPE_COUNT = NULLABLE_FOIL_TYPES.length;
     private static final SodiumShadeMode[] SHADE_MODES = SodiumShadeMode.values();
     private static final int SHADE_MODE_COUNT = SHADE_MODES.length;
     private static final SodiumQuadAtlas[] QUAD_ATLASES = SodiumQuadAtlas.values();
     private static final int QUAD_ATLAS_COUNT = QUAD_ATLASES.length;
-
-    private static final int NULL_FOIL_TYPE_INDEX = NULLABLE_FOIL_TYPE_COUNT - 1;
 
     private static final int CULL_BIT_LENGTH = Mth.ceillog2(NULLABLE_DIRECTION_COUNT);
     private static final int LIGHT_BIT_LENGTH = Mth.ceillog2(DIRECTION_COUNT);
     private static final int NORMALS_BIT_LENGTH = 4;
     private static final int GEOMETRY_BIT_LENGTH = GeometryHelper.FLAG_BIT_COUNT;
     private static final int QUAD_ATLAS_BIT_LENGTH = Mth.ceillog2(QUAD_ATLAS_COUNT);
-    private static final int CHUNK_LAYER_BIT_LENGTH = Mth.ceillog2(CHUNK_SECTION_LAYER_COUNT);
-    private static final int ITEM_RENDER_TYPE_BIT_LENGTH = Mth.ceillog2(ITEM_RENDER_TYPE_COUNT);
-    private static final int ITEM_GLINT_RENDER_TYPE_BIT_LENGTH = Mth.ceillog2(ITEM_GLINT_RENDER_TYPE_COUNT);
-    private static final int ITEM_GLINT_SPECIAL_RENDER_TYPE_BIT_LENGTH = Mth.ceillog2(ITEM_GLINT_SPECIAL_RENDER_TYPE_COUNT);
+    private static final int CHUNK_LAYER_BIT_LENGTH = Mth.ceillog2(NULLABLE_BLOCK_LAYER_COUNT);
     private static final int EMISSIVE_BIT_LENGTH = 1;
     private static final int SHADE_DIRECTION_BIT_LENGTH = Mth.ceillog2(NULLABLE_DIRECTION_COUNT);
     private static final int AO_BIT_LENGTH = Mth.ceillog2(TRI_STATE_COUNT);
-    private static final int FOIL_TYPE_BIT_LENGTH = Mth.ceillog2(
-            NULLABLE_FOIL_TYPE_COUNT);
+    private static final int DIFFUSE_SHADE_BIT_LENGTH = 1;
     private static final int SHADE_MODE_BIT_LENGTH = Mth.ceillog2(SHADE_MODE_COUNT);
     private static final int ANIMATED_BIT_LENGTH = 1;
     private static final int FACE_NORMAL_BIT_LENGTH = 24;
@@ -135,14 +117,11 @@ public final class EncodingFormat {
     private static final int GEOMETRY_BIT_OFFSET = NORMALS_BIT_OFFSET + NORMALS_BIT_LENGTH;
     private static final int QUAD_ATLAS_BIT_OFFSET = GEOMETRY_BIT_OFFSET + GEOMETRY_BIT_LENGTH;
     private static final int CHUNK_LAYER_BIT_OFFSET = QUAD_ATLAS_BIT_OFFSET + QUAD_ATLAS_BIT_LENGTH;
-    private static final int ITEM_RENDER_TYPE_BIT_OFFSET = CHUNK_LAYER_BIT_OFFSET + CHUNK_LAYER_BIT_LENGTH;
-    private static final int ITEM_GLINT_RENDER_TYPE_BIT_OFFSET = ITEM_RENDER_TYPE_BIT_OFFSET + ITEM_RENDER_TYPE_BIT_LENGTH;
-    private static final int ITEM_GLINT_SPECIAL_RENDER_TYPE_BIT_OFFSET = ITEM_GLINT_RENDER_TYPE_BIT_OFFSET + ITEM_GLINT_RENDER_TYPE_BIT_LENGTH;
-    private static final int EMISSIVE_BIT_OFFSET = ITEM_GLINT_SPECIAL_RENDER_TYPE_BIT_OFFSET + ITEM_GLINT_SPECIAL_RENDER_TYPE_BIT_LENGTH;
+    private static final int EMISSIVE_BIT_OFFSET = CHUNK_LAYER_BIT_OFFSET + CHUNK_LAYER_BIT_LENGTH;
     private static final int SHADE_DIRECTION_BIT_OFFSET = EMISSIVE_BIT_OFFSET + EMISSIVE_BIT_LENGTH;
     private static final int AO_BIT_OFFSET = SHADE_DIRECTION_BIT_OFFSET + SHADE_DIRECTION_BIT_LENGTH;
-    private static final int FOIL_TYPE_BIT_OFFSET = AO_BIT_OFFSET + AO_BIT_LENGTH;
-    private static final int SHADE_MODE_BIT_OFFSET = FOIL_TYPE_BIT_OFFSET + FOIL_TYPE_BIT_LENGTH;
+    private static final int DIFFUSE_SHADE_BIT_OFFSET = AO_BIT_OFFSET + AO_BIT_LENGTH;
+    private static final int SHADE_MODE_BIT_OFFSET = DIFFUSE_SHADE_BIT_OFFSET + DIFFUSE_SHADE_BIT_LENGTH;
     private static final int ANIMATED_BIT_OFFSET = SHADE_MODE_BIT_OFFSET + SHADE_MODE_BIT_LENGTH;
     private static final int TOTAL_BIT_LENGTH = ANIMATED_BIT_OFFSET + ANIMATED_BIT_LENGTH;
 
@@ -157,22 +136,17 @@ public final class EncodingFormat {
             CHUNK_LAYER_BIT_LENGTH,
             CHUNK_LAYER_BIT_OFFSET
     );
-    private static final int ITEM_RENDER_TYPE_MASK = bitMask(ITEM_RENDER_TYPE_BIT_LENGTH, ITEM_RENDER_TYPE_BIT_OFFSET);
-    private static final int ITEM_GLINT_RENDER_TYPE_MASK = bitMask(ITEM_GLINT_RENDER_TYPE_BIT_LENGTH, ITEM_GLINT_RENDER_TYPE_BIT_OFFSET);
-    private static final int ITEM_GLINT_SPECIAL_RENDER_TYPE_MASK = bitMask(ITEM_GLINT_SPECIAL_RENDER_TYPE_BIT_LENGTH, ITEM_GLINT_SPECIAL_RENDER_TYPE_BIT_OFFSET);
     private static final int EMISSIVE_MASK = bitMask(EMISSIVE_BIT_LENGTH, EMISSIVE_BIT_OFFSET);
     private static final int SHADE_DIRECTION_MASK = bitMask(SHADE_DIRECTION_BIT_LENGTH, SHADE_DIRECTION_BIT_OFFSET);
     private static final int AO_MASK = bitMask(AO_BIT_LENGTH, AO_BIT_OFFSET);
-    private static final int FOIL_TYPE_MASK = bitMask(FOIL_TYPE_BIT_LENGTH,
-            FOIL_TYPE_BIT_OFFSET
-    );
+    private static final int DIFFUSE_SHADE_MASK = bitMask(DIFFUSE_SHADE_BIT_LENGTH, DIFFUSE_SHADE_BIT_OFFSET);
     private static final int SHADE_MODE_MASK = bitMask(SHADE_MODE_BIT_LENGTH, SHADE_MODE_BIT_OFFSET);
     private static final int ANIMATED_MASK = bitMask(ANIMATED_BIT_LENGTH, ANIMATED_BIT_OFFSET);
     private static final int FACE_NORMAL_MASK = bitMask(FACE_NORMAL_BIT_LENGTH, 0);
     private static final int NORMAL_FACE_MASK = bitMask(NORMAL_FACE_BIT_LENGTH, NORMAL_FACE_BIT_OFFSET);
 
     static {
-        Preconditions.checkArgument(TOTAL_BIT_LENGTH <= 32, "Indigo header encoding bit count (%s) exceeds integer bit length)", TOTAL_BIT_LENGTH);
+        Preconditions.checkArgument(TOTAL_BIT_LENGTH <= 32, "Indigo header encoding bit count (%s) exceeds integer bit length)", new Object[] { TOTAL_BIT_LENGTH });
         Preconditions.checkArgument(NORMAL_FACE_BIT_OFFSET + NORMAL_FACE_BIT_LENGTH <= 32, "face normal + normal face > 32 bits (how?)");
     }
 
@@ -235,36 +209,15 @@ public final class EncodingFormat {
         return (bits & ~QUAD_ATLAS_MASK) | (quadAtlas.ordinal() << QUAD_ATLAS_BIT_OFFSET);
     }
 
-    static ChunkSectionLayer chunkLayer(int bits) {
-        return CHUNK_SECTION_LAYERS[(bits & CHUNK_LAYER_MASK) >>> CHUNK_LAYER_BIT_OFFSET];
+    @Nullable
+    static BlockLayer chunkLayer(int bits) {
+        int index = (bits & CHUNK_LAYER_MASK) >>> CHUNK_LAYER_BIT_OFFSET;
+        return index == 0 ? null : BLOCK_LAYERS[index - 1];
     }
 
-    static int chunkLayer(int bits, ChunkSectionLayer layer) {
-        return (bits & ~CHUNK_LAYER_MASK) | (layer.ordinal() << CHUNK_LAYER_BIT_OFFSET);
-    }
-
-    static RenderType itemRenderType(int bits) {
-        return ITEM_RENDER_TYPES[(bits & ITEM_RENDER_TYPE_MASK) >>> ITEM_RENDER_TYPE_BIT_OFFSET];
-    }
-
-    static int itemRenderType(int bits, ItemRenderType renderType) {
-        return (bits & ~ITEM_RENDER_TYPE_MASK) | (renderType.ordinal() << ITEM_RENDER_TYPE_BIT_OFFSET);
-    }
-
-    static RenderType itemGlintRenderType(int bits) {
-        return ITEM_GLINT_RENDER_TYPES[(bits & ITEM_GLINT_RENDER_TYPE_MASK) >>> ITEM_GLINT_RENDER_TYPE_BIT_OFFSET];
-    }
-
-    static int itemGlintRenderType(int bits, ItemGlintRenderType renderType) {
-        return (bits & ~ITEM_GLINT_RENDER_TYPE_MASK) | (renderType.ordinal() << ITEM_GLINT_RENDER_TYPE_BIT_OFFSET);
-    }
-
-    static RenderType itemGlintSpecialRenderType(int bits) {
-        return ITEM_GLINT_SPECIAL_RENDER_TYPES[(bits & ITEM_GLINT_SPECIAL_RENDER_TYPE_MASK) >>> ITEM_GLINT_SPECIAL_RENDER_TYPE_BIT_OFFSET];
-    }
-
-    static int itemGlintSpecialRenderType(int bits, ItemGlintSpecialRenderType renderType) {
-        return (bits & ~ITEM_GLINT_SPECIAL_RENDER_TYPE_MASK) | (renderType.ordinal() << ITEM_GLINT_SPECIAL_RENDER_TYPE_BIT_OFFSET);
+    static int chunkLayer(int bits, @Nullable BlockLayer layer) {
+        int index = layer == null ? 0 : layer.ordinal() + 1;
+        return (bits & ~CHUNK_LAYER_MASK) | (index << CHUNK_LAYER_BIT_OFFSET);
     }
 
     static boolean emissive(int bits) {
@@ -292,13 +245,12 @@ public final class EncodingFormat {
         return (bits & ~AO_MASK) | (ao.ordinal() << AO_BIT_OFFSET);
     }
 
-    static ItemStackRenderState.@Nullable FoilType foilType(int bits) {
-        return NULLABLE_FOIL_TYPES[(bits & FOIL_TYPE_MASK) >>> FOIL_TYPE_BIT_OFFSET];
+    static boolean diffuseShade(int bits) {
+        return (bits & DIFFUSE_SHADE_MASK) != 0;
     }
 
-    static int foilType(int bits, ItemStackRenderState.@Nullable FoilType foilType) {
-        int index = foilType == null ? NULL_FOIL_TYPE_INDEX : foilType.ordinal();
-        return (bits & ~FOIL_TYPE_MASK) | (index << FOIL_TYPE_BIT_OFFSET);
+    static int diffuseShade(int bits, boolean shade) {
+        return shade ? (bits | DIFFUSE_SHADE_MASK) : (bits & ~DIFFUSE_SHADE_MASK);
     }
 
     static SodiumShadeMode shadeMode(int bits) {

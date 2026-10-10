@@ -3,34 +3,63 @@ package net.caffeinemc.mods.sodium.client.render.immediate.model;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
-import net.minecraft.client.renderer.block.dispatch.ModelState;
-import net.minecraft.client.renderer.texture.SpriteContents;
-import net.minecraft.client.resources.model.ModelBaker;
-import net.minecraft.client.resources.model.cuboid.CuboidFace;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.resources.model.geometry.QuadCollection;
-import net.minecraft.core.Direction;
-import org.joml.Vector3f;
-import org.joml.Vector3fc;
+import net.minecraft.client.render.texture.TextureAtlasSprite;
+import net.minecraft.client.resource.model.BlockElement;
+import net.minecraft.client.resource.model.BlockElementFace;
+import net.minecraft.client.resource.model.BlockElementTexture;
+import net.minecraft.util.math.Direction;
+import org.lwjgl.util.vector.Vector3f;
 
 import java.util.BitSet;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.List;
 
-import static net.minecraft.client.resources.model.cuboid.ItemModelGenerator.*;
-
-public abstract class ImprovedItemModelBuilderBase<D> {
+public class ImprovedItemModelBuilderBase {
     // Offset to apply to the side-quads of item models per overlay layer to prevent z-fighting
     public static final float LAYER_XY_BIAS = 0.005F;
 
-    public static Collection<SideFace> buildSideFaces(SpriteContents sprite) {
-        var width = sprite.width();
-        var height = sprite.height();
+    private static final float MIN_Z = 7.5F;
+    private static final float MAX_Z = 8.5F;
+    private static final float UV_SHRINK = 0.1F;
+
+    public enum SideDirection {
+        UP(Direction.UP, 0, -1),
+        DOWN(Direction.DOWN, 0, 1),
+        LEFT(Direction.EAST, -1, 0),
+        RIGHT(Direction.WEST, 1, 0);
+
+        private final Direction direction;
+        private final int offsetX;
+        private final int offsetY;
+
+        SideDirection(Direction direction, int offsetX, int offsetY) {
+            this.direction = direction;
+            this.offsetX = offsetX;
+            this.offsetY = offsetY;
+        }
+
+        public Direction getDirection() {
+            return this.direction;
+        }
+
+        public boolean isHorizontal() {
+            return this == DOWN || this == UP;
+        }
+    }
+
+    private static boolean isTransparent(TextureAtlasSprite sprite, int frame, int x, int y, int width, int height) {
+        return x < 0 || y < 0 || x >= width || y >= height || (sprite.getFrame(frame)[0][y * width + x] >> 24 & 0xFF) == 0;
+    }
+
+    public static Collection<SideFace> buildSideFaces(TextureAtlasSprite sprite) {
+        var width = sprite.getWidth();
+        var height = sprite.getHeight();
         var storage = new FaceStorage();
 
         // For each pixel in each frame, attempts to insert side faces of the pixel into the face storage.
         // All frames are included to avoid missing sides on animated textures with inconsistent shapes.
-        sprite.getUniqueFrames().forEach(frame -> {
+        for (int frame = 0; frame < sprite.getFrameCount(); frame++) {
             for (var pixelY = 0; pixelY < height; pixelY++) {
                 for (var pixelX = 0; pixelX < width; pixelX++) {
                     storage.tryInsertPixel(
@@ -43,7 +72,7 @@ public abstract class ImprovedItemModelBuilderBase<D> {
                     );
                 }
             }
-        });
+        }
 
         // Merge stored side faces.
         return storage.buildSideFaces();
@@ -113,7 +142,7 @@ public abstract class ImprovedItemModelBuilderBase<D> {
         }
 
         public void tryInsertPixel(
-                SpriteContents sprite,
+                TextureAtlasSprite sprite,
                 int frame,
                 int pixelX,
                 int pixelY,
@@ -155,7 +184,7 @@ public abstract class ImprovedItemModelBuilderBase<D> {
         private static void tryInsertFace(
                 Int2ObjectMap<BitSet> storage,
                 SideDirection faceFacing,
-                SpriteContents sprite,
+                TextureAtlasSprite sprite,
                 int frame,
                 int pixelX,
                 int pixelY,
@@ -166,8 +195,8 @@ public abstract class ImprovedItemModelBuilderBase<D> {
             var neighborTransparent = isTransparent(
                     sprite,
                     frame,
-                    pixelX - faceFacing.getDirection().getStepX(),
-                    pixelY - faceFacing.getDirection().getStepY(),
+                    pixelX + faceFacing.offsetX,
+                    pixelY + faceFacing.offsetY,
                     width,
                     height
             );
@@ -244,30 +273,13 @@ public abstract class ImprovedItemModelBuilderBase<D> {
 
     }
 
-    public abstract BakedQuad bakeQuad(
-            ModelBaker.Interner interner,
-            Vector3fc from,
-            Vector3fc to,
-            CuboidFace.UVs uvs,
-            BakedQuad.MaterialInfo materialInfo,
-            Direction normal,
-            ModelState modelState,
-            D extraFaceData
-    );
+    public static List<BlockElement> buildSideElements(TextureAtlasSprite sprite, String key, int layer) {
+        var elements = new ReferenceArrayList<BlockElement>();
 
-    public void bakeSideQuads(
-            QuadCollection.Builder builder,
-            ModelBaker.Interner interner,
-            BakedQuad.MaterialInfo materialInfo,
-            ModelState modelState,
-            D extraFaceData
-    ) {
-        var sprite = materialInfo.sprite().contents();
+        var xScale = 16.0F / sprite.getWidth();
+        var yScale = 16.0F / sprite.getHeight();
 
-        var xScale = 16.0F / sprite.width();
-        var yScale = 16.0F / sprite.height();
-
-        var layerBias = materialInfo.tintIndex() * ImprovedItemModelBuilderBase.LAYER_XY_BIAS;
+        var layerBias = layer * ImprovedItemModelBuilderBase.LAYER_XY_BIAS;
 
         for (ImprovedItemModelBuilderBase.SideFace sideFace : ImprovedItemModelBuilderBase.buildSideFaces(sprite)) {
             var faceFacing = sideFace.facing();
@@ -356,23 +368,13 @@ public abstract class ImprovedItemModelBuilderBase<D> {
                 }
             }
 
-            builder.addUnculledFace(
-                    this.bakeQuad(
-                            interner,
-                            new Vector3f(fromX, fromY, MIN_Z),
-                            new Vector3f(toX, toY, MAX_Z),
-                            new CuboidFace.UVs(
-                                    u0 * xScale,
-                                    v0 * yScale,
-                                    u1 * xScale,
-                                    v1 * yScale
-                            ),
-                            materialInfo,
-                            faceFacing.getDirection(),
-                            modelState,
-                            extraFaceData
-                    )
-            );
+            var faces = new EnumMap<Direction, BlockElementFace>(Direction.class);
+            faces.put(faceFacing.getDirection(), new BlockElementFace(null, layer, key,
+                    new BlockElementTexture(new float[] { u0 * xScale, v0 * yScale, u1 * xScale, v1 * yScale }, 0)));
+
+            elements.add(new BlockElement(new Vector3f(fromX, fromY, MIN_Z), new Vector3f(toX, toY, MAX_Z), faces, null, true));
         }
+
+        return elements;
     }
 }

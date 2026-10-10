@@ -6,7 +6,7 @@ import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.QuadSp
 import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.data.TopoGraphSorting;
 import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.quad.TQuad;
 import net.caffeinemc.mods.sodium.client.util.NativeBuffer;
-import net.minecraft.core.SectionPos;
+import net.caffeinemc.mods.sodium.client.util.SectionPos;
 import org.joml.Vector3fc;
 
 /**

@@ -1,14 +1,15 @@
 package net.caffeinemc.mods.sodium.client.model.light.smooth;
 
 import net.caffeinemc.mods.sodium.api.util.NormI8;
+import net.caffeinemc.mods.sodium.client.model.light.CardinalLighting;
 import net.caffeinemc.mods.sodium.client.model.light.LightPipeline;
 import net.caffeinemc.mods.sodium.client.model.light.data.LightDataAccess;
 import net.caffeinemc.mods.sodium.client.model.light.data.QuadLightData;
 import net.caffeinemc.mods.sodium.client.model.quad.ModelQuadView;
 import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFlags;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.util.Mth;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.caffeinemc.mods.sodium.client.util.Mth;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
@@ -58,6 +59,8 @@ public class SmoothLightPipeline implements LightPipeline {
      */
     private final float[] weights = new float[4];
 
+    private boolean shade;
+
     public SmoothLightPipeline(LightDataAccess cache) {
         this.lightCache = cache;
 
@@ -67,8 +70,9 @@ public class SmoothLightPipeline implements LightPipeline {
     }
 
     @Override
-    public void calculate(ModelQuadView quad, BlockPos pos, QuadLightData out, Direction cullFace, Direction lightFace, @Nullable Direction shadeDirectionOverride, boolean enhanced) {
-        this.updateCachedData(pos.asLong());
+    public void calculate(ModelQuadView quad, BlockPos pos, QuadLightData out, Direction cullFace, Direction lightFace, @Nullable Direction shadeDirectionOverride, boolean shade, boolean enhanced) {
+        this.updateCachedData(pos.toLong());
+        this.shade = shade;
 
         int flags = quad.getFlags();
 
@@ -337,7 +341,11 @@ public class SmoothLightPipeline implements LightPipeline {
      * @param shade Whether the block face is receiving directional light
      */
     private float getAmbientBrightness(Direction face, @Nullable Direction shadeDirectionOverride) {
-        return this.lightCache.getLevel().cardinalLighting().byFace(shadeDirectionOverride != null ? shadeDirectionOverride : face);
+        if (!this.shade) {
+            return 1.0f;
+        }
+
+        return CardinalLighting.byFace(shadeDirectionOverride != null ? shadeDirectionOverride : face);
     }
 
     /**

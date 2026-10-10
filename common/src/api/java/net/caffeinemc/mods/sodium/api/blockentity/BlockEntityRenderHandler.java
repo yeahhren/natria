@@ -1,8 +1,7 @@
 package net.caffeinemc.mods.sodium.api.blockentity;
 
 import net.caffeinemc.mods.sodium.api.internal.DependencyInjection;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.block.entity.BlockEntity;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Experimental
@@ -24,7 +23,7 @@ public interface BlockEntityRenderHandler {
      * @param type The block entity type to associate the given predicate with.
      * @param shouldRender The predicate for the block entity to evaluate.
      */
-    <T extends BlockEntity> void addRenderPredicate(BlockEntityType<T> type, BlockEntityRenderPredicate<T> shouldRender);
+    <T extends BlockEntity> void addRenderPredicate(Class<T> type, BlockEntityRenderPredicate<T> shouldRender);
 
     /**
      * Removes a predicate added by {@code addRenderPredicate}. <b>It must be the same object that was added.</b>
@@ -33,5 +32,5 @@ public interface BlockEntityRenderHandler {
      * @param shouldRender The predicate to remove.
      * @return If the predicate existed and was removed.
      */
-    <T extends BlockEntity> boolean removeRenderPredicate(BlockEntityType<T> type, BlockEntityRenderPredicate<T> shouldRender);
+    <T extends BlockEntity> boolean removeRenderPredicate(Class<T> type, BlockEntityRenderPredicate<T> shouldRender);
 }

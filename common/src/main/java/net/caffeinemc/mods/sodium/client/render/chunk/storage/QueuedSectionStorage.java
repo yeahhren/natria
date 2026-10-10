@@ -5,7 +5,7 @@ import it.unimi.dsi.fastutil.longs.Long2ReferenceOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSection;
-import net.minecraft.core.SectionPos;
+import net.caffeinemc.mods.sodium.client.util.SectionPos;
 
 public class QueuedSectionStorage implements SectionStorage {
     private final Long2ReferenceMap<RenderSection> sections = new Long2ReferenceOpenHashMap<>();

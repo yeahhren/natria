@@ -1,6 +1,6 @@
 package net.caffeinemc.mods.sodium.client.render.model;
 
-import net.minecraft.util.TriState;
+import net.caffeinemc.mods.sodium.client.util.TriState;
 
 public enum AmbientOcclusionMode {
     ENABLED,

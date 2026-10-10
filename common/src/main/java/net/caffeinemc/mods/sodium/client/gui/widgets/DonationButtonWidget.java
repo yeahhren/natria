@@ -4,7 +4,9 @@ import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.caffeinemc.mods.sodium.client.gui.Layout;
 import net.caffeinemc.mods.sodium.client.gui.VideoSettingsScreen;
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
-import net.minecraft.network.chat.Component;
+import net.minecraft.text.Text;
+import net.minecraft.text.TranslatableText;
+import net.minecraft.text.LiteralText;
 
 public class DonationButtonWidget {
     private static final int DONATE_BUTTON_WIDTH = 100;
@@ -15,8 +17,8 @@ public class DonationButtonWidget {
     private boolean donateButtonEnabled;
     
     public DonationButtonWidget(VideoSettingsScreen parent, Runnable openDonationPage, Runnable hideDonationButton) {
-        this.hideDonateButton = new FlatButtonWidget(new Dim2i(parent.getLimitX() - Layout.BUTTON_SHORT - Layout.INNER_MARGIN, parent.getY(), Layout.BUTTON_SHORT, Layout.BUTTON_SHORT), Component.literal("x"), hideDonationButton, true, false);
-        this.donateButtonText = new FlatButtonWidget(new Dim2i(this.hideDonateButton.getX() - CLOSE_BUTTON_MARGIN - DONATE_BUTTON_WIDTH, parent.getY(), DONATE_BUTTON_WIDTH, Layout.BUTTON_SHORT), Component.translatable("sodium.options.buttons.donate"), openDonationPage, true, false);
+        this.hideDonateButton = new FlatButtonWidget(new Dim2i(parent.getLimitX() - Layout.BUTTON_SHORT - Layout.INNER_MARGIN, parent.getY(), Layout.BUTTON_SHORT, Layout.BUTTON_SHORT), new LiteralText("x"), hideDonationButton, true, false);
+        this.donateButtonText = new FlatButtonWidget(new Dim2i(this.hideDonateButton.getX() - CLOSE_BUTTON_MARGIN - DONATE_BUTTON_WIDTH, parent.getY(), DONATE_BUTTON_WIDTH, Layout.BUTTON_SHORT), new TranslatableText("sodium.options.buttons.donate"), openDonationPage, true, false);
 
         this.updateDisplay(parent, !SodiumClientMod.options().notifications.hasClearedDonationButton);
     }

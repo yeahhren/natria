@@ -36,16 +36,15 @@ import net.caffeinemc.mods.sodium.client.util.MathUtil;
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
 import net.caffeinemc.mods.sodium.client.world.cloned.ChunkRenderContext;
 import net.caffeinemc.mods.sodium.client.world.cloned.ClonedChunkSectionCache;
-import net.minecraft.client.Camera;
+import net.caffeinemc.mods.sodium.client.render.viewport.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.core.SectionPos;
-import net.minecraft.util.Mth;
-import net.minecraft.util.Util;
-import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.render.texture.TextureAtlasSprite;
+import net.caffeinemc.mods.sodium.client.util.SectionPos;
+import net.caffeinemc.mods.sodium.client.util.Mth;
+import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.world.chunk.WorldChunkSection;
 import org.apache.commons.lang3.ArrayUtils;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3dc;
@@ -84,7 +83,7 @@ public class RenderSectionManager {
 
     private final ChunkRenderer chunkRenderer;
 
-    private final ClientLevel level;
+    private final ClientWorld level;
 
     private final ReferenceSet<RenderSection> sectionsWithGlobalEntities = new ReferenceOpenHashSet<>();
 
@@ -125,7 +124,7 @@ public class RenderSectionManager {
 
     private final AsyncCameraTimingControl cameraTimingControl = new AsyncCameraTimingControl();
 
-    public RenderSectionManager(ClientLevel level, int renderDistance, SortBehavior sortBehavior) {
+    public RenderSectionManager(ClientWorld level, int renderDistance, SortBehavior sortBehavior) {
         this.meshTaskSizeEstimator = new MeshTaskSizeEstimator(level);
 
         this.chunkRenderer = new DefaultChunkRenderer(ChunkMeshFormats.getCurrent());
@@ -331,8 +330,8 @@ public class RenderSectionManager {
 
     private boolean isOutOfGraph(SectionPos pos) {
         var sectionY = pos.getY();
-        return this.level.getMinSectionY() <= sectionY &&
-                sectionY <= this.level.getMaxSectionY() &&
+        return 0 <= sectionY &&
+                sectionY <= 15 &&
                 !this.renderSections.hasSectionConsistent(pos.asLong());
     }
 
@@ -391,10 +390,10 @@ public class RenderSectionManager {
 
         this.renderSections.queuePut(key, renderSection);
 
-        ChunkAccess chunk = this.level.getChunk(x, z);
-        LevelChunkSection section = chunk.getSections()[this.level.getSectionIndexFromSectionY(y)];
+        WorldChunk chunk = this.level.getChunkAt(x, z);
+        WorldChunkSection section = chunk.getSections()[y];
 
-        if (section.hasOnlyAir()) {
+        if (section == null || section.isEmpty()) {
             this.updateSectionInfo(renderSection, BuiltSectionInfo.EMPTY);
         } else {
             this.renderableSectionTree.add(renderSection);
@@ -595,14 +594,6 @@ public class RenderSectionManager {
         var uploadStart = System.nanoTime();
         this.regions.uploadResults(outputs, uniforms);
         var uploadDuration = System.nanoTime() - uploadStart;
-
-        // just replicating what Vanilla does here...
-        for (var output : outputs) {
-            if (output instanceof ChunkBuildOutput buildOutput) {
-                Minecraft.getInstance().levelRenderer.removeTransientBlocksInSection(
-                        buildOutput.section.getPosition().asLong(), buildOutput.chunkCaptureTime);
-            }
-        }
 
         // insert and update the upload duration estimator with the total upload size,
         // since we don't know which task took how long and the time it takes to upload is not independent between tasks
@@ -821,7 +812,7 @@ public class RenderSectionManager {
 
         ChunkBuilderTask<? extends BuilderTaskOutput> task;
         if (ChunkUpdateTypes.isInitialBuild(type) || ChunkUpdateTypes.isRebuild(type)) {
-            long chunkCaptureTime = Util.getNanos(); // Vanilla seems to capture it here, so let's do it just in case
+            long chunkCaptureTime = System.nanoTime(); // Vanilla seems to capture it here, so let's do it just in case
             task = this.createRebuildTask(section, this.frame, blocking, chunkCaptureTime);
 
             if (task == null) {
@@ -1196,13 +1187,13 @@ public class RenderSectionManager {
     }
 
     public void onChunkAdded(int x, int z) {
-        for (int y = this.level.getMinSectionY(); y <= this.level.getMaxSectionY(); y++) {
+        for (int y = 0; y <= 15; y++) {
             this.onSectionAdded(x, y, z);
         }
     }
 
     public void onChunkRemoved(int x, int z) {
-        for (int y = this.level.getMinSectionY(); y <= this.level.getMaxSectionY(); y++) {
+        for (int y = 0; y <= 15; y++) {
             this.onSectionRemoved(x, y, z);
         }
     }

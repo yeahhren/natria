@@ -1,19 +1,21 @@
 package net.caffeinemc.mods.sodium.client.render.chunk.compile.buffers;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.render.vertex.BufferBuilder;
+
 import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFacing;
 import net.caffeinemc.mods.sodium.client.render.chunk.data.BuiltSectionInfo;
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.material.Material;
 import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.TranslucentGeometryCollector;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.builder.ChunkMeshBufferBuilder;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.render.texture.TextureAtlasSprite;
 import org.jspecify.annotations.NonNull;
 
 public class BakedChunkModelBuilder implements ChunkModelBuilder {
     private final ChunkMeshBufferBuilder[] vertexBuffers;
-    private final ChunkVertexConsumer fallbackVertexConsumer = new ChunkVertexConsumer(this);
 
     private BuiltSectionInfo.Builder renderData;
+
+    private final ChunkVertexConsumer fallbackVertexConsumer = new ChunkVertexConsumer(this);
 
     public BakedChunkModelBuilder(ChunkMeshBufferBuilder[] vertexBuffers) {
         this.vertexBuffers = vertexBuffers;
@@ -29,10 +31,15 @@ public class BakedChunkModelBuilder implements ChunkModelBuilder {
         this.renderData.addSprite(sprite);
     }
 
+
     @Override
-    public VertexConsumer asFallbackVertexConsumer(Material material, TranslucentGeometryCollector collector) {
-        this.fallbackVertexConsumer.setData(material, collector);
-        return this.fallbackVertexConsumer;
+    public BufferBuilder asFallbackVertexConsumer(Material material, TranslucentGeometryCollector collector, int originX, int originY, int originZ) {
+        return this.fallbackVertexConsumer.begin(material, collector, originX, originY, originZ);
+    }
+
+    @Override
+    public void flushFallbackVertexConsumer() {
+        this.fallbackVertexConsumer.flush();
     }
 
     public void destroy() {

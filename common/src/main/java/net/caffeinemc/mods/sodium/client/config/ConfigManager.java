@@ -9,7 +9,8 @@ import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.caffeinemc.mods.sodium.client.config.builder.ConfigBuilderImpl;
 import net.caffeinemc.mods.sodium.client.config.structure.Config;
 import net.caffeinemc.mods.sodium.client.config.structure.ModOptions;
-import net.minecraft.CrashReport;
+import net.minecraft.util.crash.CrashException;
+import net.minecraft.util.crash.CrashReport;
 import net.minecraft.client.Minecraft;
 
 import java.lang.reflect.Constructor;
@@ -128,6 +129,6 @@ public class ConfigManager {
     }
 
     private static void crashWithMessage(String message, Exception e) {
-        Minecraft.crash(null, Minecraft.getInstance().gameDirectory, new CrashReport(message, e), -1);
+        throw new CrashException(new CrashReport(message, e));
     }
 }

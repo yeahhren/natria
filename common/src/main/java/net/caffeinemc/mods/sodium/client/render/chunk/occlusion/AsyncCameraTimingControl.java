@@ -1,13 +1,13 @@
 package net.caffeinemc.mods.sodium.client.render.chunk.occlusion;
 
-import net.minecraft.client.Camera;
-import net.minecraft.world.phys.Vec3;
+import net.caffeinemc.mods.sodium.client.render.viewport.Camera;
+import net.minecraft.util.math.Vec3d;
 
 public class AsyncCameraTimingControl {
     private static final double ENTER_SYNC_STEP_THRESHOLD = 32;
     private static final double EXIT_SYNC_STEP_THRESHOLD = 20;
 
-    private Vec3 previousPosition;
+    private Vec3d previousPosition;
     private boolean isSyncRendering = false;
 
     public boolean getShouldRenderSync(Camera camera) {

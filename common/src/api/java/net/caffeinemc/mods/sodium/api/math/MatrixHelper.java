@@ -1,10 +1,10 @@
 package net.caffeinemc.mods.sodium.api.math;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.caffeinemc.mods.sodium.api.util.NormI8;
-import net.minecraft.core.Direction;
+import net.minecraft.util.math.Direction;
 import org.joml.Math;
 import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
@@ -146,12 +146,9 @@ public class MatrixHelper {
      * @param angleY The angle to rotate by on the Y-axis
      * @param angleX The angle to rotate by on the X-axis
      */
-    public static void rotateZYX(PoseStack.Pose matrices, float angleZ, float angleY, float angleX) {
-        matrices.pose()
-                .rotateZYX(angleZ, angleY, angleX);
-
-        matrices.normal()
-                .rotateZYX(angleZ, angleY, angleX);
+    public static void rotateZYX(Matrix4f pose, Matrix3f normal, float angleZ, float angleY, float angleX) {
+        pose.rotateZYX(angleZ, angleY, angleX);
+        normal.rotateZYX(angleZ, angleY, angleX);
     }
 
     /**

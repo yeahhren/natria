@@ -9,6 +9,7 @@ layout(location = 0) in vec4 v_Color; // The interpolated vertex color
 layout(location = 1) in vec2 v_TexCoord; // The interpolated block texture coordinates
 layout(location = 2) in vec2 v_FragDistance; // The fragment's distance from the camera (cylindrical and spherical)
 layout(location = 3) in float fadeFactor;
+layout(location = 4) in float v_MipFactor;
 
 uniform sampler2D u_BlockTex; // The block texture
 
@@ -43,7 +44,7 @@ vec4 sampleNearest(sampler2D source, vec2 uv, vec2 pixelSize, vec2 du, vec2 dv, 
     texelOffset = clamp(texelOffset, 0.0f, 1.0f);
 
     uv = (texelCenter + texelOffset) * pixelSize;
-    return textureGrad(source, uv, du, dv);
+    return textureGrad(source, uv, du * v_MipFactor, dv * v_MipFactor);
 }
 
 vec4 sampleNearest(sampler2D source, vec2 uv, vec2 pixelSize) {
@@ -74,7 +75,7 @@ vec4 sampleRGSS(sampler2D source, vec2 uv, vec2 pixelSize) {
 
     float effectiveDerivative = sqrt(minDerivative * maxDerivative);
 
-    float mipLevelExact = max(0.0, log2(effectiveDerivative / minPixelSize));
+    float mipLevelExact = max(0.0, log2(effectiveDerivative / minPixelSize)) * v_MipFactor;
 
     const vec2 offsets[4] = vec2[](
     vec2(0.125, 0.375),

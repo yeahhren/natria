@@ -2,10 +2,10 @@ package net.caffeinemc.mods.sodium.client.config.structure;
 
 import com.google.common.collect.ImmutableList;
 import net.caffeinemc.mods.sodium.client.config.search.SearchIndex;
-import net.minecraft.network.chat.Component;
+import net.minecraft.text.Text;
 
 public interface Page {
-    Component name();
+    Text name();
 
     ImmutableList<OptionGroup> groups();
 

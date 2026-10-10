@@ -4,14 +4,14 @@ import net.caffeinemc.mods.sodium.api.config.structure.OptionBuilder;
 import net.caffeinemc.mods.sodium.api.config.structure.OptionGroupBuilder;
 import net.caffeinemc.mods.sodium.client.config.structure.Option;
 import net.caffeinemc.mods.sodium.client.config.structure.OptionGroup;
-import net.minecraft.network.chat.Component;
+import net.minecraft.text.Text;
 import org.apache.commons.lang3.Validate;
 
 import java.util.ArrayList;
 import java.util.List;
 
 class OptionGroupBuilderImpl implements OptionGroupBuilder {
-    private Component name;
+    private Text name;
     private final List<Option> options = new ArrayList<>();
 
     OptionGroup build() {
@@ -21,7 +21,7 @@ class OptionGroupBuilderImpl implements OptionGroupBuilder {
     }
 
     @Override
-    public OptionGroupBuilder setName(Component name) {
+    public OptionGroupBuilder setName(Text name) {
         this.name = name;
         return this;
     }

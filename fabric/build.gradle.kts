@@ -1,11 +1,12 @@
 plugins {
     id("multiloader-platform")
 
-    id("net.fabricmc.fabric-loom") version ("1.18.2")
+    id("fabric-loom") version ("1.18-SNAPSHOT")
+    id("ploceus") version ("1.18-SNAPSHOT")
 }
 
 base {
-    archivesName = "sodium-fabric"
+    archivesName = "natria"
 }
 
 val configurationApiModJava: Configuration = configurations.create("apiJava") {
@@ -17,6 +18,14 @@ val configurationCommonModJava: Configuration = configurations.create("commonJav
 }
 
 val configurationFrapiModJava: Configuration = configurations.create("frapiJava") {
+    isCanBeResolved = true
+}
+
+val configurationMetalModJava: Configuration = configurations.create("metalJava") {
+    isCanBeResolved = true
+}
+
+val configurationMetalModResources: Configuration = configurations.create("metalResources") {
     isCanBeResolved = true
 }
 
@@ -37,6 +46,7 @@ dependencies {
     configurationApiModJava(project(path = ":common", configuration = "commonApiJava"))
     configurationCommonModJava(project(path = ":common", configuration = "commonBootJava"))
     if (BuildConfig.SUPPORT_FRAPI) configurationFrapiModJava(project(path = ":frapi", configuration = "frapiMainJava"))
+    configurationMetalModJava(project(path = ":metal", configuration = "metalMainJava"))
 
     configurationApiModSources(project(path = ":common", configuration = "commonApiSources"))
 
@@ -44,15 +54,19 @@ dependencies {
     configurationCommonModResources(project(path = ":common", configuration = "commonApiResources"))
     configurationCommonModResources(project(path = ":common", configuration = "commonBootResources"))
     if (BuildConfig.SUPPORT_FRAPI) configurationFrapiModResources(project(path = ":frapi", configuration = "frapiMainResources"))
+    configurationMetalModResources(project(path = ":metal", configuration = "metalMainResources"))
 }
 
 sourceSets.apply {
     main {
         compileClasspath += configurationCommonModJava
         compileClasspath += configurationApiModJava
+        compileClasspath += configurationMetalModJava
         runtimeClasspath += configurationCommonModJava
+        runtimeClasspath += configurationMetalModJava
         runtimeClasspath += configurationApiModJava
         if (BuildConfig.SUPPORT_FRAPI) {
+            compileClasspath += configurationFrapiModJava
             runtimeClasspath += configurationFrapiModJava
         }
     }
@@ -60,29 +74,40 @@ sourceSets.apply {
 
 dependencies {
     minecraft("com.mojang:minecraft:${BuildConfig.MINECRAFT_VERSION}")
+    mappings(ploceus.featherMappings(BuildConfig.FEATHER_BUILD))
 
-    implementation("net.fabricmc:fabric-loader:${BuildConfig.FABRIC_LOADER_VERSION}")
+    modImplementation("net.fabricmc:fabric-loader:${BuildConfig.FABRIC_LOADER_VERSION}")
 
-    fun addEmbeddedFabricModule(name: String) {
-        val module = fabricApi.module(name, BuildConfig.FABRIC_API_VERSION)
-        implementation(module)
-        include(module)
+    modImplementation("pl.tomgirl:pylon:${BuildConfig.PYLON_VERSION}")
+
+    fun addOslModule(name: String, version: String) {
+        modImplementation("net.ornithemc.osl-gen2:$name:$version")
+        include("net.ornithemc.osl-gen2:$name:$version")
     }
 
-    // Fabric API modules
-    addEmbeddedFabricModule("fabric-api-base")
-    addEmbeddedFabricModule("fabric-block-getter-api-v2")
-    addEmbeddedFabricModule("fabric-rendering-v1")
+    addOslModule("resource-loader", BuildConfig.OSL_RESOURCE_LOADER_VERSION)
+    addOslModule("core", BuildConfig.OSL_CORE_VERSION)
+    addOslModule("entrypoints", BuildConfig.OSL_ENTRYPOINTS_VERSION)
+    addOslModule("lifecycle-events", BuildConfig.OSL_LIFECYCLE_EVENTS_VERSION)
+    addOslModule("executors", BuildConfig.OSL_EXECUTORS_VERSION)
+    addOslModule("text-components", BuildConfig.OSL_TEXT_COMPONENTS_VERSION)
 
-    if (BuildConfig.SUPPORT_FRAPI) {
-        addEmbeddedFabricModule("fabric-renderer-api-v1")
+    compileOnly("org.lwjgl:lwjgl:3.4.3")
+    compileOnly("org.lwjgl:lwjgl-opengl:3.4.3")
+    compileOnly("org.lwjgl:lwjgl-sdl:3.4.3")
+    compileOnly("org.jspecify:jspecify:1.0.0")
+
+    compileOnly("io.github.llamalad7:mixinextras-common:0.5.0")
+    compileOnly("net.fabricmc:sponge-mixin:0.13.2+mixin.0.8.5")
+
+    fun addEmbeddedLibrary(notation: String) {
+        implementation(notation)
+        include(notation)
     }
 
-    addEmbeddedFabricModule("fabric-lifecycle-events-v1")
-    addEmbeddedFabricModule("fabric-rendering-fluids-v1")
-    addEmbeddedFabricModule("fabric-resource-loader-v0")
-    addEmbeddedFabricModule("fabric-resource-loader-v1")
-    addEmbeddedFabricModule("fabric-transitive-access-wideners-v1")
+    addEmbeddedLibrary("it.unimi.dsi:fastutil:8.5.15")
+    addEmbeddedLibrary("org.joml:joml:1.10.8")
+    addEmbeddedLibrary("org.slf4j:slf4j-api:2.0.17")
 }
 
 loom {
@@ -98,6 +123,7 @@ loom {
             configName = "Fabric/Client"
             ideConfigGenerated(true)
             runDir("run")
+            vmArg("--enable-native-access=ALL-UNNAMED")
         }
     }
 }
@@ -106,6 +132,7 @@ tasks {
     jar {
         from(configurationCommonModJava)
         from(configurationApiModJava)
+        from(configurationMetalModJava)
         if (BuildConfig.SUPPORT_FRAPI) {
             from(configurationFrapiModJava)
         }
@@ -131,6 +158,7 @@ tasks {
 
     processResources {
         from(configurationCommonModResources)
+        from(configurationMetalModResources)
         if (BuildConfig.SUPPORT_FRAPI) {
             from(configurationFrapiModResources)
         }

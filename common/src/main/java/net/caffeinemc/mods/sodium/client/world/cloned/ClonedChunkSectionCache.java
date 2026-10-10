@@ -1,10 +1,10 @@
 package net.caffeinemc.mods.sodium.client.world.cloned;
 
 import it.unimi.dsi.fastutil.longs.Long2ReferenceLinkedOpenHashMap;
-import net.minecraft.core.SectionPos;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.caffeinemc.mods.sodium.client.util.SectionPos;
+import net.minecraft.world.World;
+import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.world.chunk.WorldChunkSection;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -14,13 +14,13 @@ public class ClonedChunkSectionCache {
     private static final int MAX_CACHE_SIZE = 512; /* number of entries */
     private static final long MAX_CACHE_DURATION = TimeUnit.SECONDS.toNanos(5); /* number of nanoseconds */
 
-    private final Level level;
+    private final World level;
 
     private final Long2ReferenceLinkedOpenHashMap<ClonedChunkSection> positionToEntry = new Long2ReferenceLinkedOpenHashMap<>();
 
     private long time; // updated once per frame to be the elapsed time since application start
 
-    public ClonedChunkSectionCache(Level level) {
+    public ClonedChunkSectionCache(World level) {
         this.level = level;
         this.time = getMonotonicTimeSource();
     }
@@ -53,16 +53,16 @@ public class ClonedChunkSectionCache {
 
     @NonNull
     private ClonedChunkSection clone(int x, int y, int z) {
-        LevelChunk chunk = this.level.getChunk(x, z);
+        WorldChunk chunk = this.level.getChunkAt(x, z);
 
         if (chunk == null) {
             throw new RuntimeException("Chunk is not loaded at: " + SectionPos.asLong(x, y, z));
         }
 
-        @Nullable LevelChunkSection section = null;
+        @Nullable WorldChunkSection section = null;
 
-        if (!this.level.isOutsideBuildHeight(SectionPos.sectionToBlockCoord(y))) {
-            section = chunk.getSections()[this.level.getSectionIndexFromSectionY(y)];
+        if (y >= 0 && y < 16) {
+            section = chunk.getSections()[y];
         }
 
         return new ClonedChunkSection(this.level, chunk, section, SectionPos.of(x, y, z));

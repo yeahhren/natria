@@ -5,8 +5,8 @@ import net.caffeinemc.mods.sodium.client.render.chunk.region.RenderRegion;
 import net.caffeinemc.mods.sodium.client.util.iterator.ByteArrayIterator;
 import net.caffeinemc.mods.sodium.client.util.iterator.ByteIterator;
 import net.caffeinemc.mods.sodium.client.util.iterator.ReversibleByteArrayIterator;
-import net.minecraft.core.SectionPos;
-import net.minecraft.util.Mth;
+import net.caffeinemc.mods.sodium.client.util.SectionPos;
+import net.caffeinemc.mods.sodium.client.util.Mth;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;

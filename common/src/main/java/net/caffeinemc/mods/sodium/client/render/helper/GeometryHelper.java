@@ -19,9 +19,9 @@ package net.caffeinemc.mods.sodium.client.render.helper;
 import net.caffeinemc.mods.sodium.api.util.NormI8;
 import net.caffeinemc.mods.sodium.client.model.quad.ModelQuadView;
 import net.caffeinemc.mods.sodium.client.render.model.QuadViewImpl;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.core.Direction;
-import net.minecraft.util.Mth;
+import net.minecraft.client.render.model.block.BakedQuad;
+import net.minecraft.util.math.Direction;
+import net.caffeinemc.mods.sodium.client.util.Mth;
 import org.joml.Vector3fc;
 
 /**

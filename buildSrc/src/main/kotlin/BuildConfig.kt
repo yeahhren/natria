@@ -1,10 +1,16 @@
 import org.gradle.api.Project
 
 object BuildConfig {
-    val MINECRAFT_VERSION: String = "26.3"
-    val NEOFORGE_VERSION: String = "26.3.0.12-beta"
-    val FABRIC_LOADER_VERSION: String = "0.19.3"
-    val FABRIC_API_VERSION: String = "0.160.5+26.3"
+    val MINECRAFT_VERSION: String = "1.8.9"
+    val FEATHER_BUILD: String = "2"
+    val FABRIC_LOADER_VERSION: String = "0.19.5"
+    val OSL_RESOURCE_LOADER_VERSION: String = "0.8.1+mc1.8.2-pre5-mc1.12.2"
+    val OSL_CORE_VERSION: String = "0.11.0+mc14w27a-mc1.14.4"
+    val OSL_ENTRYPOINTS_VERSION: String = "0.6.1+mc13w16a-mc1.14.4"
+    val OSL_LIFECYCLE_EVENTS_VERSION: String = "0.6.1+mc13w36a-mc19w07a"
+    val OSL_EXECUTORS_VERSION: String = "0.1.0+mc14w21a-mc1.13.2"
+    val OSL_TEXT_COMPONENTS_VERSION: String = "0.1.0-alpha.6+mc13w36a-mc1.14.4"
+    val PYLON_VERSION: String = "0.2.1"
     val SUPPORT_FRAPI : Boolean = true
 
     // https://semver.org/

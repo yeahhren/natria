@@ -5,17 +5,16 @@ import net.caffeinemc.mods.sodium.client.gui.Colors;
 import net.caffeinemc.mods.sodium.client.gui.Layout;
 import net.caffeinemc.mods.sodium.client.gui.options.control.ControlElement;
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
-import net.minecraft.ChatFormatting;
+import net.caffeinemc.mods.sodium.client.gui.Texts;
+import net.minecraft.text.Formatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
-import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.gui.narration.NarratableEntry;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.client.render.TextRenderer;
+import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
+import net.caffeinemc.mods.sodium.client.gui.components.Renderable;
+import net.caffeinemc.mods.sodium.client.gui.components.events.GuiEventListener;
+import net.minecraft.text.Text;
+import net.minecraft.text.TranslatableText;
+import net.minecraft.resource.Identifier;
 import org.joml.Vector2i;
 import org.jspecify.annotations.NonNull;
 
@@ -24,7 +23,7 @@ import java.util.List;
 
 // TODO: is narration of the tooltip already handled by the screen or is there no narration at all?
 public class ScrollableTooltip {
-    private static final Identifier ARROW_TEXTURE = Identifier.fromNamespaceAndPath("sodium", "textures/gui/tooltip_arrows.png");
+    private static final Identifier ARROW_TEXTURE = new Identifier("sodium", "textures/gui/tooltip_arrows.png");
     private static final int ARROW_WIDTH = 5;
     private static final int SPRITE_WIDTH = 10;
     private static final int ARROW_HEIGHT = 9;
@@ -32,13 +31,13 @@ public class ScrollableTooltip {
     private static final int TEXT_HORIZONTAL_PADDING = Layout.INNER_MARGIN - 1;
     private static final int TEXT_VERTICAL_PADDING = TEXT_HORIZONTAL_PADDING;
 
-    private final Font font = Minecraft.getInstance().font;
+    private final TextRenderer font = Minecraft.getInstance().textRenderer;
     private ControlElement hoveredElement;
     private ScrollbarWidget scrollbar;
     private final Vector2i contentSize = new Vector2i();
     private Dim2i visibleDim;
     private boolean overlayMode;
-    private final List<FormattedCharSequence> content = new ArrayList<>();
+    private final List<String> content = new ArrayList<>();
     private final TooltipParent parent;
     private Dim2i tooltipArea; // area for the tooltip to be within
     private final Vector2i reservedArea = new Vector2i(); // area reserved for action buttons
@@ -48,7 +47,7 @@ public class ScrollableTooltip {
     }
 
     public interface TooltipParent {
-        <T extends GuiEventListener & Renderable & NarratableEntry> T addRenderableWidget(T guiEventListener);
+        <T extends GuiEventListener & Renderable> T addRenderableWidget(T guiEventListener);
         void removeWidget(GuiEventListener guiEventListener);
     }
 
@@ -95,7 +94,7 @@ public class ScrollableTooltip {
     }
 
     private int getLineHeight() {
-        return this.font.lineHeight + Layout.TEXT_LINE_SPACING;
+        return this.font.fontHeight + Layout.TEXT_LINE_SPACING;
     }
 
     private int generateTooltipContent(int boxWidth, boolean needsScrolling) {
@@ -107,12 +106,12 @@ public class ScrollableTooltip {
         var option = this.hoveredElement.getOption();
 
         this.content.clear();
-        this.content.addAll(this.font.split(option.getTooltip(), textWidth));
+        this.content.addAll(this.font.split(option.getTooltip().getFormattedString(), textWidth));
 
         OptionImpact impact = option.getImpact();
         if (impact != null) {
-            var impactText = Component.translatable("sodium.options.performance_impact_string", impact.getName());
-            this.content.addAll(this.font.split(impactText.withStyle(ChatFormatting.GRAY), textWidth));
+            var impactText = new TranslatableText("sodium.options.performance_impact_string", impact.getName());
+            this.content.addAll(this.font.split(Texts.withStyle(impactText, Formatting.GRAY).getFormattedString(), textWidth));
         }
 
         return this.content.size() * this.getLineHeight() - Layout.TEXT_LINE_SPACING + TEXT_VERTICAL_PADDING * 2;
@@ -223,8 +222,8 @@ public class ScrollableTooltip {
             graphics.nextStratum();
 
             // parameters are: render type, sprite, x, y, u offset, v offset, render width, render height, u size, v size, color
-            graphics.blit(RenderPipelines.GUI_TEXTURED, ARROW_TEXTURE, arrowX, arrowY, ARROW_WIDTH, 0, ARROW_WIDTH, ARROW_HEIGHT, SPRITE_WIDTH, ARROW_HEIGHT, Colors.BACKGROUND_LIGHT);
-            graphics.blit(RenderPipelines.GUI_TEXTURED, ARROW_TEXTURE, arrowX, arrowY, 0, 0, ARROW_WIDTH, ARROW_HEIGHT, SPRITE_WIDTH, ARROW_HEIGHT, Colors.BACKGROUND_DEFAULT);
+            graphics.blit(ARROW_TEXTURE, arrowX, arrowY, ARROW_WIDTH, 0, ARROW_WIDTH, ARROW_HEIGHT, SPRITE_WIDTH, ARROW_HEIGHT, Colors.BACKGROUND_LIGHT);
+            graphics.blit(ARROW_TEXTURE, arrowX, arrowY, 0, 0, ARROW_WIDTH, ARROW_HEIGHT, SPRITE_WIDTH, ARROW_HEIGHT, Colors.BACKGROUND_DEFAULT);
         }
 
         int lineHeight = this.getLineHeight();

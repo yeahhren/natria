@@ -11,8 +11,8 @@ import net.caffeinemc.mods.sodium.client.config.value.ConstantValue;
 import net.caffeinemc.mods.sodium.client.config.value.DependentValue;
 import net.caffeinemc.mods.sodium.client.config.value.DynamicValue;
 import net.caffeinemc.mods.sodium.client.gui.options.TextProvider;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.text.Text;
+import net.minecraft.resource.Identifier;
 import org.apache.commons.lang3.Validate;
 
 import java.util.Collection;
@@ -25,7 +25,7 @@ class EnumOptionBuilderImpl<E extends Enum<E>> extends StatefulOptionBuilderImpl
     private final Class<E> enumClass;
 
     private DependentValue<Set<E>> allowedValues;
-    private Function<E, Component> elementNameProvider;
+    private Function<E, Text> elementNameProvider;
 
     EnumOptionBuilderImpl(Identifier id, Class<E> enumClass) {
         super(id);
@@ -89,18 +89,18 @@ class EnumOptionBuilderImpl<E extends Enum<E>> extends StatefulOptionBuilderImpl
         return this.getFirstNotNull(this.allowedValues, EnumOption::getAllowedValues);
     }
 
-    Function<E, Component> getElementNameProvider() {
+    Function<E, Text> getElementNameProvider() {
         return this.getFirstNotNull(this.elementNameProvider, EnumOption::getElementNameProvider);
     }
 
     @Override
-    public EnumOptionBuilder<E> setName(Component name) {
+    public EnumOptionBuilder<E> setName(Text name) {
         super.setName(name);
         return this;
     }
 
     @Override
-    public EnumOptionBuilder<E> setElementNameProvider(Function<E, Component> provider) {
+    public EnumOptionBuilder<E> setElementNameProvider(Function<E, Text> provider) {
         this.elementNameProvider = provider;
         return this;
     }
@@ -124,13 +124,13 @@ class EnumOptionBuilderImpl<E extends Enum<E>> extends StatefulOptionBuilderImpl
     }
 
     @Override
-    public EnumOptionBuilder<E> setTooltip(Component tooltip) {
+    public EnumOptionBuilder<E> setTooltip(Text tooltip) {
         super.setTooltip(tooltip);
         return this;
     }
 
     @Override
-    public EnumOptionBuilder<E> setTooltip(Function<E, Component> tooltip) {
+    public EnumOptionBuilder<E> setTooltip(Function<E, Text> tooltip) {
         super.setTooltip(tooltip);
         return this;
     }

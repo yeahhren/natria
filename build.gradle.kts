@@ -43,7 +43,6 @@ gradle.projectsEvaluated {
         }
 
         setupFor("Fabric", releasePlatform, publishCurseforge, publishModrinth, curseforgeShared, modrinthShared)
-        setupFor("NeoForge", releasePlatform, publishCurseforge, publishModrinth, curseforgeShared, modrinthShared)
 
         github {
             accessToken = project.providers.environmentVariable("GITHUB_TOKEN")

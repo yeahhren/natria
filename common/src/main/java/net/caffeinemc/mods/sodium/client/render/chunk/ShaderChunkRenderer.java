@@ -1,25 +1,28 @@
 package net.caffeinemc.mods.sodium.client.render.chunk;
 
-import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.UniformType;
-import com.mojang.renderpearl.api.textures.GpuSampler;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import net.caffeinemc.mods.sodium.client.gpu.api.GpuFormat;
+import net.caffeinemc.mods.sodium.client.gpu.api.pipeline.PrimitiveTopology;
+import net.caffeinemc.mods.sodium.client.gpu.api.pipeline.UniformType;
+import net.caffeinemc.mods.sodium.client.gpu.api.textures.GpuSampler;
+import net.caffeinemc.mods.sodium.client.gpu.api.vertex.VertexFormat;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexType;
 import net.caffeinemc.mods.sodium.client.util.FogParameters;
-import net.minecraft.client.renderer.oit.OitPipelineSet;
-import net.minecraft.client.renderer.oit.OitStage;
-import net.minecraft.resources.Identifier;
+import net.caffeinemc.mods.sodium.client.render.oit.OitPipelineSet;
+import net.caffeinemc.mods.sodium.client.render.oit.OitStage;
+import net.caffeinemc.mods.sodium.client.gpu.RenderSystem;
+import net.caffeinemc.mods.sodium.client.gpu.api.device.GpuBackend;
+import net.minecraft.resource.Identifier;
+import org.lwjgl.opengl.GL;
 
 import java.util.*;
 
-import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
-import com.mojang.renderpearl.api.pipeline.BlendFunction;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.caffeinemc.mods.sodium.client.gpu.api.pipeline.BindGroupLayout;
+import net.caffeinemc.mods.sodium.client.gpu.api.pipeline.BlendFunction;
+import net.caffeinemc.mods.sodium.client.gpu.api.pipeline.ColorTargetState;
+import net.caffeinemc.mods.sodium.client.gpu.api.pipeline.DepthStencilState;
+import net.caffeinemc.mods.sodium.client.gpu.api.pipeline.RenderPipeline;
 import org.jspecify.annotations.Nullable;
 
 
@@ -71,11 +74,11 @@ public abstract class ShaderChunkRenderer implements ChunkRenderer {
                 .withBindGroupLayout(BIND_GROUP)
                 .withBindGroupLayout(LIGHT_GROUP)
                 .withPushConstantSize(DefaultChunkRenderer.PUSH_CONSTANT_RANGE)
-                .withLocation(Identifier.fromNamespaceAndPath("sodium", pass.getPipeline().getLocation().getPath()))
+                .withLocation(new Identifier("sodium", "terrain/" + pass.getName()))
                 .withCull(true)
-                .withVertexShader(Identifier.fromNamespaceAndPath("sodium", "blocks/block_layer_opaque"))
-                .withFragmentShader(Identifier.fromNamespaceAndPath("sodium", "blocks/block_layer_opaque"))
-                .withDepthStencilState(DepthStencilState.DEFAULT)
+                .withVertexShader(new Identifier("sodium", "blocks/block_layer_opaque"))
+                .withFragmentShader(new Identifier("sodium", "blocks/block_layer_opaque"))
+                .withDepthStencilState(pass.isTranslucent() ? DepthStencilState.NO_WRITE : DepthStencilState.DEFAULT)
                 .withPrimitiveTopology(PrimitiveTopology.QUADS)
                 .withVertexBinding(0, this.vertexFormat);
 
@@ -90,7 +93,7 @@ public abstract class ShaderChunkRenderer implements ChunkRenderer {
         }
 
         if (pass.isTranslucent()) {
-            builder.withShaderDefine("ALPHA_CUTOUT", 0.01f);
+            builder.withShaderDefine("ALPHA_CUTOUT", 0.1f);
         } else if (pass.supportsFragmentDiscard()) {
             builder.withShaderDefine("ALPHA_CUTOUT", 0.5f);
         }
@@ -104,10 +107,10 @@ public abstract class ShaderChunkRenderer implements ChunkRenderer {
         var builder = RenderPipeline.builder()
                 .withBindGroupLayout(BIND_GROUP)
                 .withPushConstantSize(DefaultChunkRenderer.PUSH_CONSTANT_RANGE)
-                .withLocation(Identifier.fromNamespaceAndPath("sodium", pass.getPipeline().getLocation().getPath()))
+                .withLocation(new Identifier("sodium", "terrain/" + pass.getName()))
                 .withCull(true)
-                .withVertexShader(Identifier.fromNamespaceAndPath("sodium", "blocks/block_layer_opaque"))
-                .withFragmentShader(Identifier.fromNamespaceAndPath("sodium", "blocks/block_layer_opaque"))
+                .withVertexShader(new Identifier("sodium", "blocks/block_layer_opaque"))
+                .withFragmentShader(new Identifier("sodium", "blocks/block_layer_opaque"))
                 .withDepthStencilState(DepthStencilState.DEFAULT)
                 .withPrimitiveTopology(PrimitiveTopology.QUADS)
                 .withVertexBinding(0, this.vertexFormat);
@@ -117,7 +120,7 @@ public abstract class ShaderChunkRenderer implements ChunkRenderer {
         }
 
         if (pass.isTranslucent()) {
-            builder.withShaderDefine("ALPHA_CUTOUT", 0.01f);
+            builder.withShaderDefine("ALPHA_CUTOUT", 0.1f);
         } else if (pass.supportsFragmentDiscard()) {
             builder.withShaderDefine("ALPHA_CUTOUT", 0.5f);
         }
@@ -131,6 +134,16 @@ public abstract class ShaderChunkRenderer implements ChunkRenderer {
 
         defines.add("USE_VERTEX_COMPRESSION"); // TODO: allow compact vertex format to be disabled
         defines.add("USE_FOG");
+
+        if (GL.getCapabilities().GL_NV_fog_distance) {
+            defines.add("FOG_RADIAL");
+        }
+
+        var device = RenderSystem.getDevice();
+
+        if (device.getBackend() == GpuBackend.GL21 && device.getDeviceInfo().features().shaderTextureLod()) {
+            defines.add("USE_TEXTURE_LOD");
+        }
 
         return defines;
     }
