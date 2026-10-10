@@ -10,7 +10,8 @@ import net.caffeinemc.mods.sodium.client.util.SectionPos;
 import java.util.Comparator;
 
 public class RemovableMultiForest implements RemovableForest<RemovableTree> {
-    private final Long2ReferenceLinkedOpenHashMap<RemovableTree> trees;
+    private Long2ReferenceLinkedOpenHashMap<RemovableTree> trees;
+    private int capacity;
     private final ReferenceArrayList<RemovableTree> treeSortList = new ReferenceArrayList<>();
     private RemovableTree lastTree;
 
@@ -18,7 +19,8 @@ public class RemovableMultiForest implements RemovableForest<RemovableTree> {
     private boolean treesAreReady = true;
 
     public RemovableMultiForest(float buildDistance) {
-        this.trees = new Long2ReferenceLinkedOpenHashMap<>(getCapacity(buildDistance));
+        this.capacity = getCapacity(buildDistance);
+        this.trees = new Long2ReferenceLinkedOpenHashMap<>(this.capacity);
     }
 
     private static int getCapacity(float buildDistance) {
@@ -27,7 +29,16 @@ public class RemovableMultiForest implements RemovableForest<RemovableTree> {
     }
 
     public void ensureCapacity(float buildDistance) {
-        this.trees.ensureCapacity(getCapacity(buildDistance));
+        int capacity = getCapacity(buildDistance);
+
+        if (capacity <= this.capacity) {
+            return;
+        }
+
+        Long2ReferenceLinkedOpenHashMap<RemovableTree> trees = new Long2ReferenceLinkedOpenHashMap<>(capacity);
+        trees.putAll(this.trees);
+        this.trees = trees;
+        this.capacity = capacity;
     }
 
     @Override

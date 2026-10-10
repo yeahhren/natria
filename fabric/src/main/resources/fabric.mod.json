@@ -80,7 +80,12 @@
     "fabricloader": ">=0.19.5",
     "pylon": ">=0.2.1",
     "java": ">=25",
-    "osl-resource-loader": ">=0.8.0"
+    "osl-core": ">=0.11.0",
+    "osl-entrypoints": ">=0.6.1",
+    "osl-executors": ">=0.1.0",
+    "osl-lifecycle-events": ">=0.6.1",
+    "osl-resource-loader": ">=0.8.0",
+    "osl-text-components": ">=0.1.0-alpha.6"
   },
   "breaks": {
     "optifabric": "*"

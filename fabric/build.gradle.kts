@@ -82,7 +82,6 @@ dependencies {
 
     fun addOslModule(name: String, version: String) {
         modImplementation("net.ornithemc.osl-gen2:$name:$version")
-        include("net.ornithemc.osl-gen2:$name:$version")
     }
 
     addOslModule("resource-loader", BuildConfig.OSL_RESOURCE_LOADER_VERSION)
@@ -96,6 +95,8 @@ dependencies {
     compileOnly("org.lwjgl:lwjgl-opengl:3.4.3")
     compileOnly("org.lwjgl:lwjgl-sdl:3.4.3")
     compileOnly("org.jspecify:jspecify:1.0.0")
+    implementation("it.unimi.dsi:fastutil:8.5.9")
+    implementation("org.slf4j:slf4j-api:2.0.17")
 
     compileOnly("io.github.llamalad7:mixinextras-common:0.5.0")
     compileOnly("net.fabricmc:sponge-mixin:0.13.2+mixin.0.8.5")
@@ -105,9 +106,7 @@ dependencies {
         include(notation)
     }
 
-    addEmbeddedLibrary("it.unimi.dsi:fastutil:8.5.15")
     addEmbeddedLibrary("org.joml:joml:1.10.8")
-    addEmbeddedLibrary("org.slf4j:slf4j-api:2.0.17")
 }
 
 loom {

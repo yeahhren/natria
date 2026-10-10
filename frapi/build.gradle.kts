@@ -51,7 +51,7 @@ dependencies {
 
     compileOnly("org.lwjgl:lwjgl:3.4.3")
     compileOnly("org.lwjgl:lwjgl-opengl:3.4.3")
-    compileOnly("it.unimi.dsi:fastutil:8.5.15")
+    compileOnly("it.unimi.dsi:fastutil:8.5.9")
     compileOnly("org.joml:joml:1.10.8")
     compileOnly("org.slf4j:slf4j-api:2.0.17")
     compileOnly("org.jspecify:jspecify:1.0.0")
