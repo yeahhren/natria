@@ -39,6 +39,7 @@ public class CaptureBatch {
     public float particleAlphaRef;
     public int particleCount;
     public long particleAddress;
+    public long particleOffset;
     private int particleCapacity;
 
     public void reset(CaptureState state, Matrix4f projection) {

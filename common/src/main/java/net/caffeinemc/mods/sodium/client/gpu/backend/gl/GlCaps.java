@@ -3,11 +3,7 @@ package net.caffeinemc.mods.sodium.client.gpu.backend.gl;
 import net.caffeinemc.mods.sodium.client.gpu.api.device.DeviceFeatures;
 import net.caffeinemc.mods.sodium.client.gpu.api.device.DeviceLimits;
 import net.caffeinemc.mods.sodium.client.gpu.api.device.GpuBackend;
-import org.lwjgl.opengl.GL;
-import org.lwjgl.opengl.GL11C;
-import org.lwjgl.opengl.GL20C;
-import org.lwjgl.opengl.GL31C;
-import org.lwjgl.opengl.GLCapabilities;
+import org.lwjgl.opengl.*;
 
 public class GlCaps {
     public final GLCapabilities caps;

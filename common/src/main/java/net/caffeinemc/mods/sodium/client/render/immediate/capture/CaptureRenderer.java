@@ -341,7 +341,7 @@ public class CaptureRenderer {
     private static final FloatBuffer MATRIX = BufferUtils.createFloatBuffer(16);
 
     private static int program;
-    private static int buffer;
+    private static StreamBuffer stream;
     private static long staging;
     private static int stagingCapacity;
     private static boolean failed;
@@ -439,7 +439,7 @@ public class CaptureRenderer {
             cuboidProgram = 0;
             Capturer.LOGGER.warn("Cuboid instancing is unavailable, entity models will use per-part instancing", e);
         }
-        buffer = GL15.glGenBuffers();
+        stream = new StreamBuffer(16L << 20);
         program = handle;
     }
 
@@ -488,7 +488,6 @@ public class CaptureRenderer {
     private static int particleAlphaRef;
     private static int particleFlags;
     private static int particleCornerBuffer;
-    private static int particleInstanceBuffer;
 
     public static boolean isParticleInstancingAvailable() {
         return particleProgram != 0;
@@ -560,11 +559,10 @@ public class CaptureRenderer {
         GL15.glBufferData(GL15.GL_ARRAY_BUFFER, corners, GL15.GL_STATIC_DRAW);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
 
-        particleInstanceBuffer = GL15.glGenBuffers();
         particleProgram = handle;
     }
 
-    private static void drawParticles(CaptureBatch batch, boolean premultiply) {
+    private static void drawParticles(CaptureBatch batch, boolean premultiply, long base) {
         GL20.glUseProgram(particleProgram);
 
         MATRIX.clear();
@@ -597,12 +595,11 @@ public class CaptureRenderer {
 
         int stride = CaptureBatch.PARTICLE_STRIDE;
 
-        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, particleInstanceBuffer);
-        GL15.nglBufferData(GL15.GL_ARRAY_BUFFER, (long) batch.particleCount * stride, batch.particleAddress, GL15.GL_STREAM_DRAW);
-        GL20.glVertexAttribPointer(1, 4, GL11.GL_FLOAT, false, stride, 0L);
-        GL20.glVertexAttribPointer(2, 4, GL11.GL_FLOAT, false, stride, 16L);
-        GL20.glVertexAttribPointer(3, 4, GL11.GL_UNSIGNED_BYTE, true, stride, 32L);
-        GL20.glVertexAttribPointer(4, 2, GL11.GL_UNSIGNED_SHORT, true, stride, 36L);
+        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, stream.handle());
+        GL20.glVertexAttribPointer(1, 4, GL11.GL_FLOAT, false, stride, base);
+        GL20.glVertexAttribPointer(2, 4, GL11.GL_FLOAT, false, stride, base + 16);
+        GL20.glVertexAttribPointer(3, 4, GL11.GL_UNSIGNED_BYTE, true, stride, base + 32);
+        GL20.glVertexAttribPointer(4, 2, GL11.GL_UNSIGNED_SHORT, true, stride, base + 36);
 
         for (int i = 1; i < PARTICLE_ATTRIBUTES.length; i++) {
             setDivisor(i, 1);
@@ -646,9 +643,6 @@ public class CaptureRenderer {
     private static int cuboidLight1;
 
     private static int cuboidMeshBuffer;
-    private static int cuboidInstanceBuffer;
-    private static long cuboidStaging;
-    private static long cuboidStagingCapacity;
 
     public static boolean isCuboidInstancingAvailable() {
         return cuboidProgram != 0;
@@ -742,7 +736,6 @@ public class CaptureRenderer {
             MemoryUtil.nmemFree(mesh);
         }
 
-        cuboidInstanceBuffer = GL15.glGenBuffers();
         cuboidProgram = handle;
     }
 
@@ -1014,30 +1007,6 @@ public class CaptureRenderer {
             }
         }
 
-        long bytes = (long) total * InstanceGroup.CUBOID_STRIDE;
-
-        if (bytes > cuboidStagingCapacity) {
-            cuboidStagingCapacity = Math.max(bytes, cuboidStagingCapacity * 2);
-            cuboidStaging = cuboidStaging == 0L ? MemoryUtil.nmemAlloc(cuboidStagingCapacity) : MemoryUtil.nmemRealloc(cuboidStaging, cuboidStagingCapacity);
-        }
-
-        for (InstanceGroup group : groups) {
-            if (!group.cuboid) {
-                continue;
-            }
-
-            long pointer = cuboidStaging + (long) group.firstInstance * InstanceGroup.CUBOID_STRIDE;
-            long normalBytes = (long) group.instanceCount * InstanceGroup.CUBOID_STRIDE;
-
-            if (group.instanceCount > 0) {
-                MemoryUtil.memCopy(group.address, pointer, normalBytes);
-            }
-
-            if (group.mirroredCount > 0) {
-                MemoryUtil.memCopy(group.mirroredAddress, pointer + normalBytes, (long) group.mirroredCount * InstanceGroup.CUBOID_STRIDE);
-            }
-        }
-
         GL20.glUseProgram(cuboidProgram);
         GL20.glUniform1f(cuboidFogRadial, radialFog ? 1.0F : 0.0F);
         QuadRenderer.bindFor(12);
@@ -1052,8 +1021,26 @@ public class CaptureRenderer {
         GL20.glVertexAttribPointer(2, 3, GL11.GL_FLOAT, false, CUBOID_MESH_STRIDE, 24L);
         GL20.glVertexAttribPointer(3, 3, GL11.GL_FLOAT, false, CUBOID_MESH_STRIDE, 36L);
 
-        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, cuboidInstanceBuffer);
-        GL15.nglBufferData(GL15.GL_ARRAY_BUFFER, bytes, cuboidStaging, GL15.GL_STREAM_DRAW);
+        long staging = stream.begin((long) total * InstanceGroup.CUBOID_STRIDE);
+
+        for (InstanceGroup group : groups) {
+            if (!group.cuboid) {
+                continue;
+            }
+
+            long pointer = staging + (long) group.firstInstance * InstanceGroup.CUBOID_STRIDE;
+            long normalBytes = (long) group.instanceCount * InstanceGroup.CUBOID_STRIDE;
+
+            if (group.instanceCount > 0) {
+                MemoryUtil.memCopy(group.address, pointer, normalBytes);
+            }
+
+            if (group.mirroredCount > 0) {
+                MemoryUtil.memCopy(group.mirroredAddress, pointer + normalBytes, (long) group.mirroredCount * InstanceGroup.CUBOID_STRIDE);
+            }
+        }
+
+        long base = stream.end();
 
         for (int i = CUBOID_MESH_ATTRIBUTES; i < CUBOID_ATTRIBUTES.length; i++) {
             setDivisor(i, 1);
@@ -1069,17 +1056,19 @@ public class CaptureRenderer {
             applyGroupState(group, cuboidProjection, cuboidLight0, cuboidLight1, cuboidFogParams, cuboidFogColor);
 
             if (group.instanceCount > 0) {
-                bindCuboidInstances(group.firstInstance);
+                bindCuboidInstances(base, group.firstInstance);
                 drawCuboids(0, group.instanceCount);
             }
 
             if (group.mirroredCount > 0) {
-                bindCuboidInstances(group.firstInstance + group.instanceCount);
+                bindCuboidInstances(base, group.firstInstance + group.instanceCount);
                 drawCuboids(CUBOID_INDICES, group.mirroredCount);
             }
 
             restoreGroupFilters(group);
         }
+
+        stream.release();
 
         for (int i = CUBOID_MESH_ATTRIBUTES; i < CUBOID_ATTRIBUTES.length; i++) {
             setDivisor(i, 0);
@@ -1090,9 +1079,9 @@ public class CaptureRenderer {
         }
     }
 
-    private static void bindCuboidInstances(int firstInstance) {
+    private static void bindCuboidInstances(long base, int firstInstance) {
         int stride = InstanceGroup.CUBOID_STRIDE;
-        long offset = (long) firstInstance * stride;
+        long offset = base + (long) firstInstance * stride;
 
         GL20.glVertexAttribPointer(4, 4, GL11.GL_FLOAT, false, stride, offset);
         GL20.glVertexAttribPointer(5, 4, GL11.GL_FLOAT, false, stride, offset + 16);
@@ -1234,7 +1223,7 @@ public class CaptureRenderer {
     }
 
     public static void draw(List<CaptureBatch> batches) {
-        draw(batches, buffer, true, GL15.GL_STREAM_DRAW);
+        draw(batches, stream.handle(), true, GL15.GL_STREAM_DRAW);
     }
 
     public static int drawRetained(List<CaptureBatch> batches, boolean upload, int target) {
@@ -1254,10 +1243,8 @@ public class CaptureRenderer {
     private static void draw(List<CaptureBatch> batches, int target, boolean upload, int usage) {
         int totalVertices = 0;
         int quadVertices = 0;
-        boolean particles = false;
 
         for (CaptureBatch batch : batches) {
-            particles |= batch.particleCount > 0;
             batch.firstVertex = totalVertices;
             totalVertices += (batch.vertexCount + 3) & ~3;
 
@@ -1267,8 +1254,19 @@ public class CaptureRenderer {
         }
 
         int totalBytes = totalVertices * CaptureBatch.STRIDE;
+        boolean streaming = usage == GL15.GL_STREAM_DRAW;
+        long uploadBytes = totalBytes;
 
-        if (totalBytes == 0 && !particles) {
+        if (streaming) {
+            for (CaptureBatch batch : batches) {
+                if (batch.particleCount > 0) {
+                    batch.particleOffset = uploadBytes;
+                    uploadBytes += (long) batch.particleCount * CaptureBatch.PARTICLE_STRIDE;
+                }
+            }
+        }
+
+        if (uploadBytes == 0) {
             return;
         }
 
@@ -1277,9 +1275,29 @@ public class CaptureRenderer {
         int cullMode = GlStateManager.CULL.mode;
         int previousTexture = GlStateManager.texture;
 
-        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, target);
+        long base = 0L;
 
-        if (upload && totalBytes > 0) {
+        if (streaming) {
+            long pointer = stream.begin(uploadBytes);
+
+            for (CaptureBatch batch : batches) {
+                int size = batch.byteSize();
+
+                if (size > 0) {
+                    MemoryUtil.memCopy(batch.address, pointer + (long) batch.firstVertex * CaptureBatch.STRIDE, size);
+                }
+
+                if (batch.particleCount > 0) {
+                    MemoryUtil.memCopy(batch.particleAddress, pointer + batch.particleOffset, (long) batch.particleCount * CaptureBatch.PARTICLE_STRIDE);
+                }
+            }
+
+            base = stream.end();
+        } else {
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, target);
+        }
+
+        if (upload && !streaming && totalBytes > 0) {
             if (totalBytes > stagingCapacity) {
                 stagingCapacity = Math.max(totalBytes, stagingCapacity * 2);
                 staging = staging == 0L ? MemoryUtil.nmemAlloc(stagingCapacity) : MemoryUtil.nmemRealloc(staging, stagingCapacity);
@@ -1297,7 +1315,7 @@ public class CaptureRenderer {
         }
 
         GL20.glUseProgram(program);
-        setupAttributes();
+        setupAttributes(base);
 
         if (quadVertices > 0) {
             QuadRenderer.bindFor(quadVertices / 4);
@@ -1404,15 +1422,17 @@ public class CaptureRenderer {
                 RESTORE_FILTERS[slot] = applyFilter(batch.slotTextures[slot], batch.slotFilters[slot]);
             }
 
-            if (batch.particleCount > 0 && particleProgram != 0) {
-                teardownAttributes();
-                drawParticles(batch, premultiply);
-                GL20.glUseProgram(program);
-                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, target);
-                setupAttributes();
+            if (batch.particleCount > 0) {
+                if (streaming && particleProgram != 0) {
+                    teardownAttributes();
+                    drawParticles(batch, premultiply, base + batch.particleOffset);
+                    GL20.glUseProgram(program);
+                    GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, target);
+                    setupAttributes(base);
 
-                if (quadVertices > 0) {
-                    QuadRenderer.bindFor(quadVertices / 4);
+                    if (quadVertices > 0) {
+                        QuadRenderer.bindFor(quadVertices / 4);
+                    }
                 }
             } else if (key.lines) {
                 GL11.glDrawArrays(GL11.GL_LINES, batch.firstVertex, batch.vertexCount);
@@ -1426,6 +1446,10 @@ public class CaptureRenderer {
                     setFilter(RESTORE_FILTERS[slot]);
                 }
             }
+        }
+
+        if (streaming) {
+            stream.release();
         }
 
         if (lastLineWidth >= 0.0F) {
@@ -1485,23 +1509,23 @@ public class CaptureRenderer {
         };
     }
 
-    private static void setupAttributes() {
+    private static void setupAttributes(long base) {
         int stride = CaptureBatch.STRIDE;
 
         GL20.glEnableVertexAttribArray(ATTRIBUTE_POSITION);
-        GL20.glVertexAttribPointer(ATTRIBUTE_POSITION, 3, GL11.GL_FLOAT, false, stride, 0L);
+        GL20.glVertexAttribPointer(ATTRIBUTE_POSITION, 3, GL11.GL_FLOAT, false, stride, base);
         GL20.glEnableVertexAttribArray(ATTRIBUTE_TEX_COORD);
-        GL20.glVertexAttribPointer(ATTRIBUTE_TEX_COORD, 2, GL11.GL_FLOAT, false, stride, 12L);
+        GL20.glVertexAttribPointer(ATTRIBUTE_TEX_COORD, 2, GL11.GL_FLOAT, false, stride, base + 12);
         GL20.glEnableVertexAttribArray(ATTRIBUTE_COLOR);
-        GL20.glVertexAttribPointer(ATTRIBUTE_COLOR, 4, GL11.GL_UNSIGNED_BYTE, true, stride, 20L);
+        GL20.glVertexAttribPointer(ATTRIBUTE_COLOR, 4, GL11.GL_UNSIGNED_BYTE, true, stride, base + 20);
         GL20.glEnableVertexAttribArray(ATTRIBUTE_OVERLAY);
-        GL20.glVertexAttribPointer(ATTRIBUTE_OVERLAY, 4, GL11.GL_UNSIGNED_BYTE, true, stride, 24L);
+        GL20.glVertexAttribPointer(ATTRIBUTE_OVERLAY, 4, GL11.GL_UNSIGNED_BYTE, true, stride, base + 24);
         GL20.glEnableVertexAttribArray(ATTRIBUTE_LIGHT_COORD);
-        GL20.glVertexAttribPointer(ATTRIBUTE_LIGHT_COORD, 2, GL11.GL_UNSIGNED_SHORT, true, stride, 28L);
+        GL20.glVertexAttribPointer(ATTRIBUTE_LIGHT_COORD, 2, GL11.GL_UNSIGNED_SHORT, true, stride, base + 28);
         GL20.glEnableVertexAttribArray(ATTRIBUTE_ALPHA_REF);
-        GL20.glVertexAttribPointer(ATTRIBUTE_ALPHA_REF, 1, GL11.GL_FLOAT, false, stride, 32L);
+        GL20.glVertexAttribPointer(ATTRIBUTE_ALPHA_REF, 1, GL11.GL_FLOAT, false, stride, base + 32);
         GL20.glEnableVertexAttribArray(ATTRIBUTE_FLAGS);
-        GL20.glVertexAttribPointer(ATTRIBUTE_FLAGS, 4, GL11.GL_UNSIGNED_BYTE, true, stride, 36L);
+        GL20.glVertexAttribPointer(ATTRIBUTE_FLAGS, 4, GL11.GL_UNSIGNED_BYTE, true, stride, base + 36);
     }
 
     private static void teardownAttributes() {
