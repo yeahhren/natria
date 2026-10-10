@@ -32,6 +32,7 @@ import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 import java.util.Iterator;
 
 public class DefaultChunkRenderer extends ShaderChunkRenderer {
@@ -52,6 +53,13 @@ public class DefaultChunkRenderer extends ShaderChunkRenderer {
     }
 
     private final boolean[] shouldDraw = new boolean[DefaultTerrainRenderPasses.ALL.length];
+
+    private static final long BRIDGE_VERTEX_LIMIT = 1024;
+
+    private static long[] ranges = new long[256];
+    private static int rangeCount;
+    private static long rangeElementOffset;
+    private static boolean rangesMergeable;
 
     @Override
     public void prepare(ChunkRenderListIterable renderLists, CameraTransform cameraTransform, boolean indexedRenderingEnabled) {
@@ -211,6 +219,13 @@ public class DefaultChunkRenderer extends ShaderChunkRenderer {
             return;
         }
 
+        boolean coalesce = !pass.isTranslucent();
+
+        if (coalesce) {
+            rangeCount = 0;
+            rangesMergeable = true;
+        }
+
         // The origin of the chunk in world space
         int originX = renderRegion.getChunkX();
         int originY = renderRegion.getChunkY();
@@ -251,10 +266,123 @@ public class DefaultChunkRenderer extends ShaderChunkRenderer {
             // globally shared or just shared within the region, which isn't possible with the locally-indexed command generator.
             if (useIndexedTessellation && SectionRenderDataUnsafe.isLocalIndex(pMeshData)) {
                 addLocalIndexedDrawCommands(batch, pMeshData, slices);
+            } else if (coalesce) {
+                addCoalescedRanges(pMeshData, slices);
             } else {
                 addSharedIndexedDrawCommands(batch, pMeshData, slices);
             }
         }
+
+        if (coalesce) {
+            flushCoalescedRanges(batch);
+        }
+    }
+
+    private static void addCoalescedRanges(long pMeshData, int mask) {
+        long elementOffset = SectionRenderDataUnsafe.getBaseElement(pMeshData);
+        long facingList = SectionRenderDataUnsafe.getFacingList(pMeshData);
+        long vertex = SectionRenderDataUnsafe.getBaseVertex(pMeshData);
+
+        if (rangeCount == 0) {
+            rangeElementOffset = elementOffset;
+        } else if (elementOffset != rangeElementOffset) {
+            rangesMergeable = false;
+        }
+
+        long start = -1;
+        long end = -1;
+        long gap = 0;
+
+        for (int i = 0; i < ModelQuadFacing.COUNT; i++) {
+            long vertexCount = SectionRenderDataUnsafe.getVertexCount(pMeshData, i);
+
+            if (vertexCount == 0) {
+                continue;
+            }
+
+            int facing = (int) ((facingList >>> (i * 8)) & 0xFF);
+
+            if (((mask >>> facing) & 1) != 0) {
+                if (start < 0) {
+                    start = vertex;
+                } else if (gap > BRIDGE_VERTEX_LIMIT) {
+                    addRange(start, end - start, elementOffset);
+                    start = vertex;
+                }
+
+                end = vertex + vertexCount;
+                gap = 0;
+            } else if (start >= 0) {
+                gap += vertexCount;
+            }
+
+            vertex += vertexCount;
+        }
+
+        if (start >= 0) {
+            addRange(start, end - start, elementOffset);
+        }
+    }
+
+    private static void addRange(long baseVertex, long vertexCount, long elementOffset) {
+        if (rangeCount * 2 + 2 > ranges.length) {
+            ranges = Arrays.copyOf(ranges, ranges.length * 2);
+        }
+
+        ranges[rangeCount * 2] = (baseVertex << 32) | vertexCount;
+        ranges[rangeCount * 2 + 1] = elementOffset;
+        rangeCount++;
+    }
+
+    private static void flushCoalescedRanges(MultiDrawBatch batch) {
+        if (rangeCount == 0) {
+            return;
+        }
+
+        if (rangesMergeable) {
+            for (int i = 0; i < rangeCount; i++) {
+                ranges[i] = ranges[i * 2];
+            }
+
+            Arrays.sort(ranges, 0, rangeCount);
+
+            long first = -1;
+            long end = -1;
+            int size = batch.size;
+
+            for (int i = 0; i < rangeCount; i++) {
+                long base = ranges[i] >>> 32;
+                long count = ranges[i] & 0xFFFFFFFFL;
+
+                if (base != end) {
+                    if (first >= 0) {
+                        putRange(batch, size++, first, end - first, rangeElementOffset);
+                    }
+
+                    first = base;
+                }
+
+                end = base + count;
+            }
+
+            putRange(batch, size++, first, end - first, rangeElementOffset);
+            batch.size = size;
+        } else {
+            int size = batch.size;
+
+            for (int i = 0; i < rangeCount; i++) {
+                long packed = ranges[i * 2];
+                putRange(batch, size++, packed >>> 32, packed & 0xFFFFFFFFL, ranges[i * 2 + 1]);
+            }
+
+            batch.size = size;
+        }
+
+        rangeCount = 0;
+    }
+
+    private static void putRange(MultiDrawBatch batch, int index, long baseVertex, long vertexCount, long elementOffset) {
+        batch.put(index, UInt32.uncheckedDowncast((vertexCount >> 2) * 6), UInt32.uncheckedDowncast(baseVertex), elementOffset);
     }
 
     /**
