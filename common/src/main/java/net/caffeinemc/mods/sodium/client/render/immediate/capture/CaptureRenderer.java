@@ -3,6 +3,7 @@ package net.caffeinemc.mods.sodium.client.render.immediate.capture;
 import net.caffeinemc.mods.sodium.client.gpu.backend.gl.GlStateSnapshot;
 import net.caffeinemc.mods.sodium.client.render.immediate.QuadRenderer;
 import net.caffeinemc.mods.sodium.client.render.immediate.capture.cuboid.CuboidModel;
+import net.caffeinemc.mods.sodium.client.render.immediate.capture.cuboid.CuboidTextures;
 import net.caffeinemc.mods.sodium.client.render.immediate.capture.cuboid.CuboidGeometry;
 import net.caffeinemc.mods.sodium.client.render.immediate.capture.retainment.RetainedSet;
 import net.minecraft.client.render.platform.GLX;
@@ -10,6 +11,7 @@ import net.minecraft.client.render.platform.GlStateManager;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.ARBDrawInstanced;
 import org.lwjgl.opengl.ARBInstancedArrays;
@@ -17,6 +19,7 @@ import org.lwjgl.opengl.ARBDrawElementsBaseVertex;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL31;
 import org.lwjgl.opengl.GL32;
+import org.lwjgl.opengl.GL30C;
 import org.lwjgl.opengl.GL33;
 import org.lwjgl.system.MemoryUtil;
 
@@ -155,6 +158,7 @@ public class CaptureRenderer {
             varying float v_AlphaRef;
             varying vec4 v_Flags;
             varying float v_FogDistance;
+            varying float v_Layer;
 
             void main() {
                 vec4 position = vec4(mix(a_Min.xyz, a_Max.xyz, a_Corner), 1.0);
@@ -192,6 +196,7 @@ public class CaptureRenderer {
                 v_AlphaRef = a_Min.w;
                 v_Flags = a_InstanceFlags;
                 v_FogDistance = u_FogRadial > 0.5 ? length(eye) : abs(eye.z);
+                v_Layer = a_Max.w;
             }
             """;
 
@@ -250,8 +255,15 @@ public class CaptureRenderer {
             varying vec4 v_Flags;
             varying float v_FogDistance;
 
+            #ifdef NATRIA_ARRAY
+            uniform sampler2DArray u_Array;
+            varying float v_Layer;
+            #endif
+
             vec4 sampleSlot(float slot, vec2 uv) {
-            #ifdef NATRIA_SLOTS
+            #if defined(NATRIA_ARRAY)
+                return texture2DArray(u_Array, vec3(uv, v_Layer));
+            #elif defined(NATRIA_SLOTS)
                 vec2 dx = dFdx(uv);
                 vec2 dy = dFdy(uv);
 
@@ -635,17 +647,78 @@ public class CaptureRenderer {
     private static int cuboidProgram;
     private static boolean cuboidModernDraw;
     private static boolean modernDivisor;
-    private static int cuboidProjection;
-    private static int cuboidFogRadial;
-    private static int cuboidFogParams;
-    private static int cuboidFogColor;
-    private static int cuboidLight0;
-    private static int cuboidLight1;
+    private static int cuboidArrayProgram;
+    private static final int[] CUBOID_UNIFORMS = new int[6];
+    private static final int[] CUBOID_ARRAY_UNIFORMS = new int[6];
+    private static final int UNIFORM_PROJECTION = 0;
+    private static final int UNIFORM_FOG_RADIAL = 1;
+    private static final int UNIFORM_FOG_PARAMS = 2;
+    private static final int UNIFORM_FOG_COLOR = 3;
+    private static final int UNIFORM_LIGHT_0 = 4;
+    private static final int UNIFORM_LIGHT_1 = 5;
+    private static final int ARRAY_UNIT = 8;
 
     private static int cuboidMeshBuffer;
 
     public static boolean isCuboidInstancingAvailable() {
         return cuboidProgram != 0;
+    }
+
+    public static boolean isCuboidArrayAvailable() {
+        return cuboidArrayProgram != 0;
+    }
+
+    private static int linkCuboid(String fragmentHeader, int[] uniforms) {
+        int vertex = compile(GL20.GL_VERTEX_SHADER, CUBOID_VERTEX_SHADER);
+        int fragment = compile(GL20.GL_FRAGMENT_SHADER, fragmentHeader + FRAGMENT_SHADER_BODY);
+
+        int handle = GL20.glCreateProgram();
+        GL20.glAttachShader(handle, vertex);
+        GL20.glAttachShader(handle, fragment);
+
+        for (int i = 0; i < CUBOID_ATTRIBUTES.length; i++) {
+            GL20.glBindAttribLocation(handle, i, CUBOID_ATTRIBUTES[i]);
+        }
+
+        GL20.glLinkProgram(handle);
+        GL20.glDeleteShader(vertex);
+        GL20.glDeleteShader(fragment);
+
+        if (GL20.glGetProgrami(handle, GL20.GL_LINK_STATUS) != GL11.GL_TRUE) {
+            String log = GL20.glGetProgramInfoLog(handle);
+            GL20.glDeleteProgram(handle);
+            throw new RuntimeException("Failed to link cuboid program: " + log);
+        }
+
+        uniforms[UNIFORM_PROJECTION] = GL20.glGetUniformLocation(handle, "u_Projection");
+        uniforms[UNIFORM_FOG_RADIAL] = GL20.glGetUniformLocation(handle, "u_FogRadial");
+        uniforms[UNIFORM_FOG_PARAMS] = GL20.glGetUniformLocation(handle, "u_FogParams");
+        uniforms[UNIFORM_FOG_COLOR] = GL20.glGetUniformLocation(handle, "u_FogColor");
+        uniforms[UNIFORM_LIGHT_0] = GL20.glGetUniformLocation(handle, "u_Light0");
+        uniforms[UNIFORM_LIGHT_1] = GL20.glGetUniformLocation(handle, "u_Light1");
+
+        GL20.glUseProgram(handle);
+
+        for (int i = 0; i < CaptureBatch.MAX_SLOTS; i++) {
+            int location = GL20.glGetUniformLocation(handle, "u_Textures[" + i + "]");
+
+            if (location >= 0) {
+                GL20.glUniform1i(location, SLOT_UNITS[i]);
+            }
+        }
+
+        GL20.glUniform1i(GL20.glGetUniformLocation(handle, "u_Lightmap"), 1);
+        GL20.glUniform1f(GL20.glGetUniformLocation(handle, "u_Premultiply"), 0.0F);
+
+        int array = GL20.glGetUniformLocation(handle, "u_Array");
+
+        if (array >= 0) {
+            GL20.glUniform1i(array, ARRAY_UNIT);
+        }
+
+        GL20.glUseProgram(0);
+
+        return handle;
     }
 
     private static void createCuboid(String fragmentHeader) {
@@ -668,47 +741,16 @@ public class CaptureRenderer {
         cuboidModernDraw = caps.OpenGL31;
         modernDivisor = caps.OpenGL33;
 
-        int vertex = compile(GL20.GL_VERTEX_SHADER, CUBOID_VERTEX_SHADER);
-        int fragment = compile(GL20.GL_FRAGMENT_SHADER, fragmentHeader + FRAGMENT_SHADER_BODY);
+        int handle = linkCuboid(fragmentHeader, CUBOID_UNIFORMS);
 
-        int handle = GL20.glCreateProgram();
-        GL20.glAttachShader(handle, vertex);
-        GL20.glAttachShader(handle, fragment);
-
-        for (int i = 0; i < CUBOID_ATTRIBUTES.length; i++) {
-            GL20.glBindAttribLocation(handle, i, CUBOID_ATTRIBUTES[i]);
-        }
-
-        GL20.glLinkProgram(handle);
-        GL20.glDeleteShader(vertex);
-        GL20.glDeleteShader(fragment);
-
-        if (GL20.glGetProgrami(handle, GL20.GL_LINK_STATUS) != GL11.GL_TRUE) {
-            String log = GL20.glGetProgramInfoLog(handle);
-            GL20.glDeleteProgram(handle);
-            throw new RuntimeException("Failed to link cuboid program: " + log);
-        }
-
-        cuboidProjection = GL20.glGetUniformLocation(handle, "u_Projection");
-        cuboidFogRadial = GL20.glGetUniformLocation(handle, "u_FogRadial");
-        cuboidFogParams = GL20.glGetUniformLocation(handle, "u_FogParams");
-        cuboidFogColor = GL20.glGetUniformLocation(handle, "u_FogColor");
-        cuboidLight0 = GL20.glGetUniformLocation(handle, "u_Light0");
-        cuboidLight1 = GL20.glGetUniformLocation(handle, "u_Light1");
-
-        GL20.glUseProgram(handle);
-
-        for (int i = 0; i < CaptureBatch.MAX_SLOTS; i++) {
-            int location = GL20.glGetUniformLocation(handle, "u_Textures[" + i + "]");
-
-            if (location >= 0) {
-                GL20.glUniform1i(location, SLOT_UNITS[i]);
+        if (CuboidTextures.isSupported()) {
+            try {
+                cuboidArrayProgram = linkCuboid("#version 120\n#extension GL_EXT_texture_array : require\n#define NATRIA_ARRAY\n", CUBOID_ARRAY_UNIFORMS);
+            } catch (RuntimeException e) {
+                cuboidArrayProgram = 0;
+                Capturer.LOGGER.warn("Texture arrays are unavailable, entity models will be grouped by texture", e);
             }
         }
-
-        GL20.glUniform1i(GL20.glGetUniformLocation(handle, "u_Lightmap"), 1);
-        GL20.glUniform1f(GL20.glGetUniformLocation(handle, "u_Premultiply"), 0.0F);
-        GL20.glUseProgram(0);
 
         long size = 2L * CuboidModel.VERTICES * CUBOID_MESH_STRIDE;
         long mesh = MemoryUtil.nmemAlloc(size);
@@ -1007,8 +1049,6 @@ public class CaptureRenderer {
             }
         }
 
-        GL20.glUseProgram(cuboidProgram);
-        GL20.glUniform1f(cuboidFogRadial, radialFog ? 1.0F : 0.0F);
         QuadRenderer.bindFor(12);
 
         for (int i = 0; i < CUBOID_ATTRIBUTES.length; i++) {
@@ -1046,14 +1086,47 @@ public class CaptureRenderer {
             setDivisor(i, 1);
         }
 
-        resetGroupState();
+        drawCuboidPass(groups, base, false);
+
+        if (cuboidArrayProgram != 0) {
+            drawCuboidPass(groups, base, true);
+        }
+
+        stream.release();
+
+        for (int i = CUBOID_MESH_ATTRIBUTES; i < CUBOID_ATTRIBUTES.length; i++) {
+            setDivisor(i, 0);
+        }
+
+        for (int i = 0; i < CUBOID_ATTRIBUTES.length; i++) {
+            GL20.glDisableVertexAttribArray(i);
+        }
+    }
+
+    private static void drawCuboidPass(List<InstanceGroup> groups, long base, boolean arrays) {
+        int[] uniforms = arrays ? CUBOID_ARRAY_UNIFORMS : CUBOID_UNIFORMS;
+        boolean bound = false;
+        int boundArray = -1;
 
         for (InstanceGroup group : groups) {
-            if (!group.cuboid || group.instanceCount + group.mirroredCount == 0) {
+            if (!group.cuboid || group.instanceCount + group.mirroredCount == 0 || (group.arrayBucket >= 0) != arrays) {
                 continue;
             }
 
-            applyGroupState(group, cuboidProjection, cuboidLight0, cuboidLight1, cuboidFogParams, cuboidFogColor);
+            if (!bound) {
+                GL20.glUseProgram(arrays ? cuboidArrayProgram : cuboidProgram);
+                GL20.glUniform1f(uniforms[UNIFORM_FOG_RADIAL], radialFog ? 1.0F : 0.0F);
+                resetGroupState();
+                bound = true;
+            }
+
+            applyGroupState(group, uniforms[UNIFORM_PROJECTION], uniforms[UNIFORM_LIGHT_0], uniforms[UNIFORM_LIGHT_1],
+                    uniforms[UNIFORM_FOG_PARAMS], uniforms[UNIFORM_FOG_COLOR]);
+
+            if (arrays && group.arrayBucket != boundArray) {
+                bindArray(CuboidTextures.arrayTexture(group.arrayBucket));
+                boundArray = group.arrayBucket;
+            }
 
             if (group.instanceCount > 0) {
                 bindCuboidInstances(base, group.firstInstance);
@@ -1068,15 +1141,15 @@ public class CaptureRenderer {
             restoreGroupFilters(group);
         }
 
-        stream.release();
-
-        for (int i = CUBOID_MESH_ATTRIBUTES; i < CUBOID_ATTRIBUTES.length; i++) {
-            setDivisor(i, 0);
+        if (boundArray != -1) {
+            bindArray(0);
         }
+    }
 
-        for (int i = 0; i < CUBOID_ATTRIBUTES.length; i++) {
-            GL20.glDisableVertexAttribArray(i);
-        }
+    private static void bindArray(int texture) {
+        GL13.glActiveTexture(GL13.GL_TEXTURE0 + ARRAY_UNIT);
+        GL11.glBindTexture(GL30C.GL_TEXTURE_2D_ARRAY, texture);
+        GL13.glActiveTexture(GL13.GL_TEXTURE0 + GlStateManager.texture);
     }
 
     private static void bindCuboidInstances(long base, int firstInstance) {

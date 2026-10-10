@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.caffeinemc.mods.sodium.client.render.immediate.capture.CaptureFixedFunction;
 import net.caffeinemc.mods.sodium.client.render.immediate.capture.GlStateResync;
 import net.caffeinemc.mods.sodium.client.render.immediate.capture.Capturer;
+import net.caffeinemc.mods.sodium.client.render.immediate.capture.cuboid.CuboidTextures;
 import net.minecraft.client.render.platform.GlStateManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -94,6 +95,7 @@ public class MixinGlStateManager {
         VignetteRenderer.invalidate();
         NameTagRenderer.invalidate();
         CaptureFixedFunction.forgetTexture(texture);
+        CuboidTextures.invalidate(texture);
     }
 
     @Inject(method = "pushLightingAttributes", at = @At("HEAD"))

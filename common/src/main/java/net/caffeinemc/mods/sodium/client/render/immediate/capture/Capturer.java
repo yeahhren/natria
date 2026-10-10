@@ -1,6 +1,7 @@
 package net.caffeinemc.mods.sodium.client.render.immediate.capture;
 
 import net.caffeinemc.mods.sodium.client.render.immediate.capture.cuboid.CuboidModel;
+import net.caffeinemc.mods.sodium.client.render.immediate.capture.cuboid.CuboidTextures;
 import net.caffeinemc.mods.sodium.client.render.immediate.capture.cuboid.CuboidGeometry;
 import net.caffeinemc.mods.sodium.client.render.immediate.capture.retainment.RetainedSet;
 import net.minecraft.client.render.platform.GlStateManager;
@@ -145,6 +146,7 @@ public class Capturer {
 
     public static void resetFrame() {
         frameId++;
+        CuboidTextures.beginFrame();
 
         if (regionDepth == 0) {
             return;
@@ -1152,7 +1154,7 @@ public class Capturer {
         }
     }
 
-    private static InstanceGroup cuboidGroup(CaptureState draw, int lightsVersion) {
+    private static InstanceGroup cuboidGroup(CaptureState draw, int lightsVersion, int bucket) {
         int scanned = 0;
 
         for (int i = GROUPS.size() - 1; i >= 0 && scanned < CUBOID_LOOKBACK; i--) {
@@ -1164,23 +1166,40 @@ public class Capturer {
 
             scanned++;
 
-            if (candidate.matches(null, draw, lightsVersion)) {
+            if (candidate.arrayBucket != bucket) {
+                continue;
+            }
+
+            if (bucket >= 0 ? candidate.matchesState(null, draw, lightsVersion) : candidate.matches(null, draw, lightsVersion)) {
                 return candidate;
             }
         }
 
         InstanceGroup group = obtainGroup();
         group.reset(null, draw, CaptureMatrices.PROJECTION.top(), lightsVersion);
+        group.arrayBucket = bucket;
         GROUPS.add(group);
 
         return group;
     }
 
     private static void addCuboids(CuboidModel model, CaptureState draw, Matrix4f modelView) {
-        InstanceGroup group = cuboidGroup(draw, CaptureFixedFunction.lightsVersion);
+        int bucket = -1;
+        float layer = 0.0F;
+
+        if (draw.textured && draw.textureFilter <= 0 && CaptureRenderer.isCuboidArrayAvailable()) {
+            int entry = CuboidTextures.resolve(draw.texture);
+
+            if (entry != -1) {
+                bucket = entry >>> 16;
+                layer = entry & 0xFFFF;
+            }
+        }
+
+        InstanceGroup group = cuboidGroup(draw, CaptureFixedFunction.lightsVersion, bucket);
         group.key.absorb(draw);
 
-        int slot = group.slot(draw);
+        int slot = bucket >= 0 ? 0 : group.slot(draw);
         int flags = flags(draw, slot);
         int overlay = draw.overlay ? CaptureFixedFunction.overlayColor : 0;
         int color = currentColor();
@@ -1218,7 +1237,7 @@ public class Capturer {
             MemoryUtil.memPutFloat(pointer + 64, data[offset + 3]);
             MemoryUtil.memPutFloat(pointer + 68, data[offset + 4]);
             MemoryUtil.memPutFloat(pointer + 72, data[offset + 5]);
-            MemoryUtil.memPutFloat(pointer + 76, 0.0F);
+            MemoryUtil.memPutFloat(pointer + 76, layer);
             MemoryUtil.memPutFloat(pointer + 80, data[offset + 6]);
             MemoryUtil.memPutFloat(pointer + 84, data[offset + 7]);
             MemoryUtil.memPutFloat(pointer + 88, data[offset + 8]);

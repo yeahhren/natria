@@ -28,6 +28,7 @@ public class InstanceGroup {
     public int firstInstance;
 
     public boolean cuboid;
+    public int arrayBucket = -1;
     public long mirroredAddress;
     private int mirroredCapacity;
     public int mirroredCount;
@@ -42,10 +43,23 @@ public class InstanceGroup {
         this.slotCount = 0;
         this.instanceCount = 0;
         this.cuboid = geometry == null;
+        this.arrayBucket = -1;
         this.mirroredCount = 0;
     }
 
     public boolean matches(CuboidGeometry geometry, CaptureState draw, int lightsVersion) {
+        if (!this.matchesState(geometry, draw, lightsVersion)) {
+            return false;
+        }
+
+        if (draw.texture == -1) {
+            return true;
+        }
+
+        return this.findSlot(draw.texture, draw.textureFilter) >= 0 || this.slotCount < CaptureBatch.slotLimit;
+    }
+
+    public boolean matchesState(CuboidGeometry geometry, CaptureState draw, int lightsVersion) {
         if (this.geometry != geometry || !this.key.isCompatible(draw)) {
             return false;
         }
@@ -66,11 +80,7 @@ public class InstanceGroup {
             this.key.projectionVersion = draw.projectionVersion;
         }
 
-        if (draw.texture == -1) {
-            return true;
-        }
-
-        return this.findSlot(draw.texture, draw.textureFilter) >= 0 || this.slotCount < CaptureBatch.slotLimit;
+        return true;
     }
 
     private int findSlot(int texture, int filter) {
