@@ -37,7 +37,6 @@ import net.caffeinemc.mods.sodium.client.world.LevelSlice;
 import net.caffeinemc.mods.sodium.client.world.cloned.ChunkRenderContext;
 import net.caffeinemc.mods.sodium.client.world.cloned.ClonedChunkSectionCache;
 import net.caffeinemc.mods.sodium.client.render.viewport.Camera;
-import net.minecraft.client.Minecraft;
 import net.caffeinemc.mods.sodium.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.client.render.texture.TextureAtlasSprite;
@@ -361,15 +360,7 @@ public class RenderSectionManager {
     }
 
     private float getSearchDistance(FogParameters fogParameters) {
-        float distance;
-
-        if (SodiumClientMod.options().performance.useFogOcclusion) {
-            distance = this.getEffectiveRenderDistance(fogParameters);
-        } else {
-            distance = this.getRenderDistance();
-        }
-
-        return distance;
+        return this.getEffectiveRenderDistance(fogParameters);
     }
 
     public void beforeSectionUpdates() {

@@ -70,11 +70,6 @@ public class SodiumConfigBuilder implements ConfigEntryPoint {
     }
 
     @Override
-    public void registerConfigEarly(ConfigBuilder builder) {
-        new SodiumConfigBuilder().buildEarlyConfig(builder);
-    }
-
-    @Override
     public void registerConfigLate(ConfigBuilder builder) {
         new SodiumConfigBuilder().buildFullConfig(builder);
     }
@@ -87,15 +82,6 @@ public class SodiumConfigBuilder implements ConfigEntryPoint {
                     var result = version.splitWithDelimiters("\\+", 2);
                     return result[0];
                 });
-    }
-
-    private void buildEarlyConfig(ConfigBuilder builder) {
-        createModOptionsBuilder(builder).addPage(
-                builder.createOptionPage()
-                        .setName(new TranslatableText("sodium.options.pages.performance"))
-                        .addOptionGroup(
-                                builder.createOptionGroup()
-                                        .addOption(this.buildNoErrorContextOption(builder))));
     }
 
     private void buildFullConfig(ConfigBuilder builder) {
@@ -208,12 +194,15 @@ public class SodiumConfigBuilder implements ConfigEntryPoint {
 
         qualityPage.addOptionGroup(builder.createOptionGroup()
                 .addOption(
-                        builder.createBooleanOption(new Identifier("sodium:quality.graphics"))
+                        builder.createEnumOption(new Identifier("sodium:quality.graphics"), Toggle.class)
                                 .setStorageHandler(this.vanillaStorage)
                                 .setName(new TranslatableText("options.graphics"))
                                 .setTooltip(new TranslatableText("sodium.options.graphics_quality.tooltip"))
-                                .setDefaultValue(true)
-                                .setBinding(value -> this.vanillaOpts.fancyGraphics = value, () -> this.vanillaOpts.fancyGraphics)
+                                .setElementNameProvider(EnumOptionBuilder.nameProviderFrom(
+                                        new TranslatableText("options.graphics.fast"),
+                                        new TranslatableText("options.graphics.fancy")))
+                                .setDefaultValue(Toggle.ON)
+                                .setBinding(value -> this.vanillaOpts.fancyGraphics = value.toBoolean(), () -> Toggle.fromBoolean(this.vanillaOpts.fancyGraphics))
                                 .setImpact(OptionImpact.HIGH)
                                 .setFlags(OptionFlag.REQUIRES_RENDERER_RELOAD)
                 )
@@ -404,107 +393,6 @@ public class SodiumConfigBuilder implements ConfigEntryPoint {
 
         performancePage.addOptionGroup(builder.createOptionGroup()
                 .addOption(
-                        builder.createBooleanOption(new Identifier("sodium:performance.use_block_face_culling"))
-                                .setStorageHandler(this.sodiumStorage)
-                                .setName(new TranslatableText("sodium.options.use_block_face_culling.name"))
-                                .setTooltip(new TranslatableText("sodium.options.use_block_face_culling.tooltip"))
-                                .setDefaultValue(DEFAULTS.performance.useBlockFaceCulling)
-                                .setBinding(value -> this.sodiumOpts.performance.useBlockFaceCulling = value, () -> this.sodiumOpts.performance.useBlockFaceCulling)
-                                .setImpact(OptionImpact.MEDIUM)
-                                .setFlags(OptionFlag.REQUIRES_RENDERER_RELOAD)
-                )
-                .addOption(
-                        builder.createBooleanOption(new Identifier("sodium:performance.use_fog_occlusion"))
-                                .setStorageHandler(this.sodiumStorage)
-                                .setName(new TranslatableText("sodium.options.use_fog_occlusion.name"))
-                                .setTooltip(new TranslatableText("sodium.options.use_fog_occlusion.tooltip"))
-                                .setDefaultValue(DEFAULTS.performance.useFogOcclusion)
-                                .setBinding(value -> this.sodiumOpts.performance.useFogOcclusion = value, () -> this.sodiumOpts.performance.useFogOcclusion)
-                                .setImpact(OptionImpact.MEDIUM)
-                                .setFlags(OptionFlag.REQUIRES_RENDERER_UPDATE)
-                )
-                .addOption(
-                        builder.createBooleanOption(new Identifier("sodium:performance.use_entity_culling"))
-                                .setStorageHandler(this.sodiumStorage)
-                                .setName(new TranslatableText("sodium.options.use_entity_culling.name"))
-                                .setTooltip(new TranslatableText("sodium.options.use_entity_culling.tooltip"))
-                                .setDefaultValue(DEFAULTS.performance.useEntityCulling)
-                                .setBinding(value -> this.sodiumOpts.performance.useEntityCulling = value, () -> this.sodiumOpts.performance.useEntityCulling)
-                                .setImpact(OptionImpact.MEDIUM)
-                )
-                .addOption(
-                        builder.createBooleanOption(new Identifier("sodium:performance.entity_occlusion_culling"))
-                                .setStorageHandler(this.sodiumStorage)
-                                .setName(new TranslatableText("sodium.options.entity_occlusion_culling.name"))
-                                .setTooltip(new TranslatableText("sodium.options.entity_occlusion_culling.tooltip"))
-                                .setDefaultValue(DEFAULTS.performance.entityOcclusionCulling)
-                                .setBinding(value -> this.sodiumOpts.performance.entityOcclusionCulling = value, () -> this.sodiumOpts.performance.entityOcclusionCulling)
-                                .setImpact(OptionImpact.MEDIUM)
-                )
-                .addOption(
-                        builder.createBooleanOption(new Identifier("sodium:performance.batch_gui_rendering"))
-                                .setStorageHandler(this.sodiumStorage)
-                                .setName(new TranslatableText("sodium.options.batch_gui_rendering.name"))
-                                .setTooltip(new TranslatableText("sodium.options.batch_gui_rendering.tooltip"))
-                                .setDefaultValue(DEFAULTS.performance.batchGuiRendering)
-                                .setBinding(value -> this.sodiumOpts.performance.batchGuiRendering = value, () -> this.sodiumOpts.performance.batchGuiRendering)
-                                .setImpact(OptionImpact.HIGH)
-                )
-                .addOption(
-                        builder.createBooleanOption(new Identifier("sodium:performance.retained_hud"))
-                                .setStorageHandler(this.sodiumStorage)
-                                .setName(new TranslatableText("sodium.options.retained_hud.name"))
-                                .setTooltip(new TranslatableText("sodium.options.retained_hud.tooltip"))
-                                .setDefaultValue(DEFAULTS.performance.retainedHud)
-                                .setBinding(value -> this.sodiumOpts.performance.retainedHud = value, () -> this.sodiumOpts.performance.retainedHud)
-                                .setImpact(OptionImpact.HIGH)
-                )
-                .addOption(
-                        builder.createBooleanOption(new Identifier("sodium:performance.batch_entity_rendering"))
-                                .setStorageHandler(this.sodiumStorage)
-                                .setName(new TranslatableText("sodium.options.batch_entity_rendering.name"))
-                                .setTooltip(new TranslatableText("sodium.options.batch_entity_rendering.tooltip"))
-                                .setDefaultValue(DEFAULTS.performance.batchEntityRendering)
-                                .setBinding(value -> this.sodiumOpts.performance.batchEntityRendering = value, () -> this.sodiumOpts.performance.batchEntityRendering)
-                                .setImpact(OptionImpact.HIGH)
-                )
-                .addOption(
-                        builder.createBooleanOption(new Identifier("sodium:performance.metal_presentation"))
-                                .setStorageHandler(this.sodiumStorage)
-                                .setName(new TranslatableText("sodium.options.metal_presentation.name"))
-                                .setTooltip(new TranslatableText("sodium.options.metal_presentation.tooltip"))
-                                .setDefaultValue(DEFAULTS.advanced.useMetalPresentation)
-                                .setBinding(value -> this.sodiumOpts.advanced.useMetalPresentation = value, () -> this.sodiumOpts.advanced.useMetalPresentation)
-                                .setEnabledProvider((state) -> org.lwjgl.system.Platform.get() == org.lwjgl.system.Platform.MACOSX)
-                                .setImpact(OptionImpact.HIGH)
-                )
-                .addOption(
-                        builder.createBooleanOption(new Identifier("sodium:performance.direct_framebuffer_rendering"))
-                                .setStorageHandler(this.sodiumStorage)
-                                .setName(new TranslatableText("sodium.options.direct_framebuffer_rendering.name"))
-                                .setTooltip(new TranslatableText("sodium.options.direct_framebuffer_rendering.tooltip"))
-                                .setDefaultValue(DEFAULTS.performance.directFramebufferRendering)
-                                .setBinding(value -> this.sodiumOpts.performance.directFramebufferRendering = value, () -> this.sodiumOpts.performance.directFramebufferRendering)
-                                .setImpact(OptionImpact.HIGH)
-                )
-                .addOption(
-                        builder.createBooleanOption(new Identifier("sodium:performance.animate_only_visible_textures"))
-                                .setStorageHandler(this.sodiumStorage)
-                                .setName(new TranslatableText("sodium.options.animate_only_visible_textures.name"))
-                                .setTooltip(new TranslatableText("sodium.options.animate_only_visible_textures.tooltip"))
-                                .setDefaultValue(DEFAULTS.performance.animateOnlyVisibleTextures)
-                                .setBinding(value -> this.sodiumOpts.performance.animateOnlyVisibleTextures = value, () -> this.sodiumOpts.performance.animateOnlyVisibleTextures)
-                                .setImpact(OptionImpact.HIGH)
-                                .setFlags(OptionFlag.REQUIRES_RENDERER_UPDATE)
-                )
-                .addOption(
-                        this.buildNoErrorContextOption(builder)
-                )
-
-        );
-
-        performancePage.addOptionGroup(builder.createOptionGroup()
-                .addOption(
                         builder.createEnumOption(new Identifier("sodium:performance.quad_splitting"), QuadSplittingMode.class)
                                 .setStorageHandler(this.sodiumStorage)
                                 .setName(new TranslatableText("sodium.options.quad_splitting.name"))
@@ -518,22 +406,6 @@ public class SodiumConfigBuilder implements ConfigEntryPoint {
         );
 
         return performancePage;
-    }
-
-    private OptionBuilder buildNoErrorContextOption(ConfigBuilder builder) {
-        return builder.createBooleanOption(new Identifier("sodium:performance.use_no_error_context"))
-                .setStorageHandler(this.sodiumStorage)
-                .setName(new TranslatableText("sodium.options.use_no_error_context.name"))
-                .setTooltip(new TranslatableText("sodium.options.use_no_error_context.tooltip"))
-                .setDefaultValue(DEFAULTS.performance.useNoErrorGLContext)
-                .setBinding(value -> this.sodiumOpts.performance.useNoErrorGLContext = value, () -> this.sodiumOpts.performance.useNoErrorGLContext)
-                .setEnabledProvider((state) -> {
-                                        GLCapabilities capabilities = GL.getCapabilities();
-                    return (capabilities.OpenGL46 || capabilities.GL_KHR_no_error)
-                            && !Workarounds.isWorkaroundEnabled(Workarounds.Reference.NO_ERROR_CONTEXT_UNSUPPORTED);
-                })
-                .setImpact(OptionImpact.LOW)
-                .setFlags(OptionFlag.REQUIRES_GAME_RESTART);
     }
 
 }

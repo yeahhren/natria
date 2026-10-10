@@ -15,6 +15,10 @@ public interface ComponentPath {
 
     GuiEventListener component();
 
+    default GuiEventListener leafComponent() {
+        return this instanceof Path path ? path.childPath().leafComponent() : this.component();
+    }
+
     void applyFocus(boolean focused);
 
     record Leaf(GuiEventListener component) implements ComponentPath {

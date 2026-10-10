@@ -1,55 +1,68 @@
 package net.caffeinemc.mods.sodium.mixin.features.world.light;
 
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.caffeinemc.mods.sodium.client.world.RenderLightCache;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.LightType;
 import net.minecraft.world.World;
+import net.minecraft.world.dimension.Dimension;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(World.class)
-public class MixinWorld {
+public abstract class MixinWorld {
     @Shadow
     @Final
     public boolean isClient;
 
-    @WrapMethod(method = "getLightColor")
-    private int cacheLightColor(BlockPos pos, int blockLight, Operation<Integer> original) {
-        if (!this.isClient || !RenderLightCache.isActive()) {
-            return original.call(pos, blockLight);
+    @Shadow
+    @Final
+    public Dimension dimension;
+
+    @Shadow
+    public abstract int getBrightness(LightType type, BlockPos pos);
+
+    @Shadow
+    public abstract int getRawBrightness(BlockPos pos);
+
+    @Overwrite
+    public int getLightColor(BlockPos pos, int blockLight) {
+        int pair;
+
+        if (this.isClient && RenderLightCache.isActive()) {
+            long key = pos.toLong();
+            int slot = RenderLightCache.slot(key);
+
+            if (RenderLightCache.LIGHT.has(key, slot)) {
+                pair = RenderLightCache.LIGHT.get(slot);
+            } else {
+                pair = (this.getBrightness(LightType.SKY, pos) << 16) | this.getBrightness(LightType.BLOCK, pos);
+                RenderLightCache.LIGHT.put(key, slot, pair);
+            }
+        } else {
+            pair = (this.getBrightness(LightType.SKY, pos) << 16) | this.getBrightness(LightType.BLOCK, pos);
         }
 
-        long key = RenderLightCache.colorKey(pos, blockLight);
-        int slot = RenderLightCache.colorSlot(key);
-
-        if (RenderLightCache.hasColor(key, slot)) {
-            return RenderLightCache.getColor(slot);
-        }
-
-        int value = original.call(pos, blockLight);
-        RenderLightCache.putColor(key, slot, value);
-
-        return value;
+        return ((pair >>> 16) << 20) | (Math.max(pair & 0xFFFF, blockLight) << 4);
     }
 
-    @WrapMethod(method = "getBrightness(Lnet/minecraft/util/math/BlockPos;)F")
-    private float cacheBrightness(BlockPos pos, Operation<Float> original) {
-        if (!this.isClient || !RenderLightCache.isActive()) {
-            return original.call(pos);
+    @Overwrite
+    public float getBrightness(BlockPos pos) {
+        if (this.isClient && RenderLightCache.isActive()) {
+            long key = pos.toLong();
+            int slot = RenderLightCache.slot(key);
+
+            if (RenderLightCache.BRIGHTNESS.has(key, slot)) {
+                return Float.intBitsToFloat(RenderLightCache.BRIGHTNESS.get(slot));
+            }
+
+            float value = this.dimension.getBrightnessTable()[this.getRawBrightness(pos)];
+            RenderLightCache.BRIGHTNESS.put(key, slot, Float.floatToRawIntBits(value));
+
+            return value;
         }
 
-        long key = pos.toLong();
-        int slot = RenderLightCache.brightnessSlot(key);
-
-        if (RenderLightCache.hasBrightness(key, slot)) {
-            return RenderLightCache.getBrightness(slot);
-        }
-
-        float value = original.call(pos);
-        RenderLightCache.putBrightness(key, slot, value);
-
-        return value;
+        return this.dimension.getBrightnessTable()[this.getRawBrightness(pos)];
     }
 }

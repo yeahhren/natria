@@ -13,4 +13,5 @@ pluginManagement {
 include("common")
 include("frapi")
 include("metal")
+include("rso")
 include("fabric")

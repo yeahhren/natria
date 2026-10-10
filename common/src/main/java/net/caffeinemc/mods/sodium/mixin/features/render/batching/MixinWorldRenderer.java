@@ -1,6 +1,5 @@
 package net.caffeinemc.mods.sodium.mixin.features.render.batching;
 
-import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.caffeinemc.mods.sodium.client.render.entity.EntityOcclusion;
 import net.caffeinemc.mods.sodium.client.render.immediate.capture.Capturer;
 import net.minecraft.client.render.Culler;
@@ -21,9 +20,7 @@ public class MixinWorldRenderer {
     private void beginEntityRegion(Entity camera, Culler culler, float tickDelta, CallbackInfo ci) {
         EntityOcclusion.beginFrame();
 
-        if (SodiumClientMod.options().performance.batchEntityRendering) {
-            this.sodium$entityRegion = Capturer.beginRegion(true);
-        }
+        this.sodium$entityRegion = Capturer.beginRegion(true);
     }
 
     @Inject(method = "renderEntities", at = @At("RETURN"))

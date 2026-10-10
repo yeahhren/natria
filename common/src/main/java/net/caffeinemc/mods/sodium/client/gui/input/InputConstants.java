@@ -30,6 +30,12 @@ public class InputConstants {
     public static final int KEY_T = Keyboard.KEY_T;
     public static final int KEY_F = Keyboard.KEY_F;
     public static final int KEY_U = Keyboard.KEY_U;
+    public static final int KEY_C = Keyboard.KEY_C;
+    public static final int KEY_V = Keyboard.KEY_V;
+    public static final int KEY_X = Keyboard.KEY_X;
+    public static final int KEY_Z = Keyboard.KEY_Z;
+    public static final int KEY_PAGEUP = Keyboard.KEY_PRIOR;
+    public static final int KEY_PAGEDOWN = Keyboard.KEY_NEXT;
 
     public static int currentModifiers() {
         int modifiers = 0;

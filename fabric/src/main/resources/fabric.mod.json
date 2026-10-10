@@ -58,6 +58,9 @@
     ],
     "preLaunch": [
       "net.caffeinemc.mods.sodium.fabric.SodiumPreLaunch"
+    ],
+    "sodium:config_api_user": [
+      "me.flashyreese.mods.reeses_sodium_options.client.config.ReeseSodiumOptionsConfigEntryPoint"
     ]
   },
   "custom": {
@@ -73,7 +76,8 @@
     "sodium-common.mixins.json",
     "sodium-frapi.mixins.json",
     "sodium-fabric.mixins.json",
-    "natria-metal.mixins.json"
+    "natria-metal.mixins.json",
+    "natria-rso.mixins.json"
   ],
   "depends": {
     "minecraft": "1.8.9",

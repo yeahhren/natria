@@ -66,7 +66,6 @@ public class SodiumWorldRenderer {
      */
     private Matrix4f cullMatrix;
 
-    private boolean useEntityCulling;
     private boolean useTranslucencySorting;
 
     private RenderSectionManager renderSectionManager;
@@ -180,7 +179,6 @@ public class SodiumWorldRenderer {
                              Matrix4f cullMatrix) {
         NativeBuffer.reclaim(false);
 
-        this.useEntityCulling = SodiumClientMod.options().performance.useEntityCulling;
         this.processChunkEvents();
 
         if (this.client.options.viewDistance != this.renderDistance) {
@@ -395,10 +393,6 @@ public class SodiumWorldRenderer {
      * @return True if the entity is visible, otherwise false
      */
     public boolean isEntityVisible(Entity entity) {
-        if (!this.useEntityCulling) {
-            return true;
-        }
-
         // Ensure entities with outlines or nametags are always visible
         if (entity instanceof PlayerEntity || (entity.hasCustomName() && entity.isCustomNameVisible())) {
             return true;

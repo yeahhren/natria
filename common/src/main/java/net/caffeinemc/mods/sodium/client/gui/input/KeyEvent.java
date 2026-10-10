@@ -9,6 +9,26 @@ public record KeyEvent(int key, int scancode, int modifiers) {
         return (this.modifiers & InputConstants.MOD_CONTROL) != 0;
     }
 
+    public boolean hasControlDownWithQuirk() {
+        return this.hasControlDown();
+    }
+
+    public boolean isSelectAll() {
+        return this.key == InputConstants.KEY_A && this.hasControlDown() && !this.hasShiftDown() && !this.hasAltDown();
+    }
+
+    public boolean isCopy() {
+        return this.key == InputConstants.KEY_C && this.hasControlDown() && !this.hasShiftDown() && !this.hasAltDown();
+    }
+
+    public boolean isPaste() {
+        return this.key == InputConstants.KEY_V && this.hasControlDown() && !this.hasShiftDown() && !this.hasAltDown();
+    }
+
+    public boolean isCut() {
+        return this.key == InputConstants.KEY_X && this.hasControlDown() && !this.hasShiftDown() && !this.hasAltDown();
+    }
+
     public boolean hasAltDown() {
         return (this.modifiers & InputConstants.MOD_ALT) != 0;
     }

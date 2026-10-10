@@ -1,8 +1,8 @@
 package net.caffeinemc.mods.sodium.mixin.workarounds.context_creation;
 
+import net.caffeinemc.mods.sodium.client.compatibility.workarounds.Workarounds;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.caffeinemc.mods.sodium.client.compatibility.checks.ModuleScanner;
 import net.caffeinemc.mods.sodium.client.compatibility.checks.PostLaunchChecks;
 import net.caffeinemc.mods.sodium.client.compatibility.environment.GlContextInfo;
@@ -51,7 +51,7 @@ public class MixinGlSurface {
 
     @Inject(method = "configureContext", at = @At("TAIL"))
     private void setAdditionalWindowHints(CallbackInfo ci) {
-        if (SodiumClientMod.isConfigAvailable() && SodiumClientMod.options().performance.useNoErrorGLContext) {
+        if (!Workarounds.isWorkaroundEnabled(Workarounds.Reference.NO_ERROR_CONTEXT_UNSUPPORTED)) {
             SDLVideo.SDL_GL_SetAttribute(SDLVideo.SDL_GL_CONTEXT_NO_ERROR, 1);
         }
     }

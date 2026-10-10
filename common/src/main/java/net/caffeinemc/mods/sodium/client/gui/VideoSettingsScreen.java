@@ -136,7 +136,7 @@ public class VideoSettingsScreen extends SodiumScreen implements ScreenPromptabl
         if (SodiumClientMod.options().isReadOnly()) {
             return new ConfigCorruptedScreen(currentScreen, VideoSettingsScreen::new);
         } else {
-            return new SodiumOptionsScreen(currentScreen, initiallyFocusedPage);
+            return new VideoSettingsScreen(currentScreen, initiallyFocusedPage);
         }
     }
 

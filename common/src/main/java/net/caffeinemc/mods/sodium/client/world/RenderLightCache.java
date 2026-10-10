@@ -1,21 +1,19 @@
 package net.caffeinemc.mods.sodium.client.world;
 
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 
 public class RenderLightCache {
     private static final int SIZE = 4096;
     private static final int MASK = SIZE - 1;
 
+    public static final Table LIGHT = new Table();
+    public static final Table BRIGHTNESS = new Table();
+    public static final Table ENTITY_LIGHT = new Table();
+    public static final Table ENTITY_BRIGHTNESS = new Table();
+
     private static boolean active;
     private static int frame = 1;
-
-    private static final long[] COLOR_KEYS = new long[SIZE];
-    private static final int[] COLOR_FRAMES = new int[SIZE];
-    private static final int[] COLOR_VALUES = new int[SIZE];
-
-    private static final long[] BRIGHTNESS_KEYS = new long[SIZE];
-    private static final int[] BRIGHTNESS_FRAMES = new int[SIZE];
-    private static final float[] BRIGHTNESS_VALUES = new float[SIZE];
 
     public static void begin() {
         active = true;
@@ -34,48 +32,61 @@ public class RenderLightCache {
         return active;
     }
 
-    private static int slot(long key) {
-        long hash = key * 0x9E3779B97F4A7C15L;
-        return (int) (hash >>> 52) & MASK;
+    public static long key(int x, int y, int z) {
+        return (((long) x & 0x3FFFFFFL) << 38) | (((long) y & 0xFFFL) << 26) | ((long) z & 0x3FFFFFFL);
     }
 
-    public static long colorKey(BlockPos pos, int blockLight) {
-        return pos.toLong() * 31L + blockLight;
+    public static int slot(long key) {
+        return (int) ((key * 0x9E3779B97F4A7C15L) >>> 52) & MASK;
     }
 
-    public static boolean hasColor(long key, int slot) {
-        return COLOR_FRAMES[slot] == frame && COLOR_KEYS[slot] == key;
+    public static int entityLightLevel(World world, int x, int y, int z) {
+        long key = key(x, y, z);
+        int slot = slot(key);
+
+        if (ENTITY_LIGHT.has(key, slot)) {
+            return ENTITY_LIGHT.get(slot);
+        }
+
+        BlockPos pos = new BlockPos(x, y, z);
+        int value = world.isChunkLoaded(pos) ? world.getLightColor(pos, 0) : 0;
+        ENTITY_LIGHT.put(key, slot, value);
+
+        return value;
     }
 
-    public static int colorSlot(long key) {
-        return slot(key);
+    public static float entityBrightness(World world, int x, int y, int z) {
+        long key = key(x, y, z);
+        int slot = slot(key);
+
+        if (ENTITY_BRIGHTNESS.has(key, slot)) {
+            return Float.intBitsToFloat(ENTITY_BRIGHTNESS.get(slot));
+        }
+
+        BlockPos pos = new BlockPos(x, y, z);
+        float value = world.isChunkLoaded(pos) ? world.getBrightness(pos) : 0.0F;
+        ENTITY_BRIGHTNESS.put(key, slot, Float.floatToRawIntBits(value));
+
+        return value;
     }
 
-    public static int getColor(int slot) {
-        return COLOR_VALUES[slot];
-    }
+    public static class Table {
+        private final long[] keys = new long[SIZE];
+        private final int[] frames = new int[SIZE];
+        private final int[] values = new int[SIZE];
 
-    public static void putColor(long key, int slot, int value) {
-        COLOR_KEYS[slot] = key;
-        COLOR_FRAMES[slot] = frame;
-        COLOR_VALUES[slot] = value;
-    }
+        public boolean has(long key, int slot) {
+            return this.frames[slot] == frame && this.keys[slot] == key;
+        }
 
-    public static int brightnessSlot(long key) {
-        return slot(key);
-    }
+        public int get(int slot) {
+            return this.values[slot];
+        }
 
-    public static boolean hasBrightness(long key, int slot) {
-        return BRIGHTNESS_FRAMES[slot] == frame && BRIGHTNESS_KEYS[slot] == key;
-    }
-
-    public static float getBrightness(int slot) {
-        return BRIGHTNESS_VALUES[slot];
-    }
-
-    public static void putBrightness(long key, int slot, float value) {
-        BRIGHTNESS_KEYS[slot] = key;
-        BRIGHTNESS_FRAMES[slot] = frame;
-        BRIGHTNESS_VALUES[slot] = value;
+        public void put(long key, int slot, int value) {
+            this.keys[slot] = key;
+            this.frames[slot] = frame;
+            this.values[slot] = value;
+        }
     }
 }

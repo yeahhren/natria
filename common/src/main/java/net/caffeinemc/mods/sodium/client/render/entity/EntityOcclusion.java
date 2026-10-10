@@ -1,7 +1,6 @@
 package net.caffeinemc.mods.sodium.client.render.entity;
 
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
-import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.minecraft.client.render.platform.GlStateManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ExperienceOrbEntity;
@@ -41,7 +40,7 @@ public class EntityOcclusion {
     public static void beginFrame() {
         frame++;
         ISSUE.clear();
-        enabled = SodiumClientMod.options().performance.entityOcclusionCulling && GL.getCapabilities().OpenGL15;
+        enabled = GL.getCapabilities().OpenGL15;
 
         if (!enabled && !QUERIES.isEmpty()) {
             clear();

@@ -1,6 +1,5 @@
 package net.caffeinemc.mods.sodium.client.metal;
 
-import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import org.lwjgl.opengl.ARBSync;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
@@ -136,8 +135,7 @@ public class MetalPresenter {
     }
 
     public static boolean present(long window, boolean vsync) {
-        boolean wanted = isSupported() && !failed && SodiumClientMod.isConfigAvailable()
-                && SodiumClientMod.options().advanced.useMetalPresentation;
+        boolean wanted = isSupported() && !failed;
 
         if (!wanted) {
             if (instance != null) {

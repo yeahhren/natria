@@ -1,7 +1,6 @@
 package net.caffeinemc.mods.sodium.mixin.features.textures.animations.tracking;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
-import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.caffeinemc.mods.sodium.client.render.texture.SpriteContentsExtension;
 import net.minecraft.client.render.texture.TextureAtlasSprite;
 import net.minecraft.client.render.texture.TextureUtil;
@@ -66,7 +65,7 @@ public abstract class MixinTextureAtlasSprite implements SpriteContentsExtension
 
     @Inject(method = "tick", at = @At("HEAD"))
     private void captureActiveState(CallbackInfo ci) {
-        this.wasActiveThisTick = this.active || !SodiumClientMod.options().performance.animateOnlyVisibleTextures;
+        this.wasActiveThisTick = this.active;
         this.active = false;
 
         if (this.wasActiveThisTick && this.hasStaleFrame) {

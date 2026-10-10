@@ -70,14 +70,14 @@ public class ConfigManager {
     }
 
     public static void registerConfigsEarly() {
-        registerConfigs(ConfigEntryPoint::registerConfigEarly);
+        registerConfigs(ConfigEntryPoint::registerConfigEarly, false);
     }
 
     public static void registerConfigsLate() {
-        registerConfigs(ConfigEntryPoint::registerConfigLate);
+        registerConfigs(ConfigEntryPoint::registerConfigLate, true);
     }
 
-    private static void registerConfigs(BiConsumer<ConfigEntryPoint, ConfigBuilder> registerMethod) {
+    private static void registerConfigs(BiConsumer<ConfigEntryPoint, ConfigBuilder> registerMethod, boolean requireSodiumOptions) {
         var configIds = new ObjectOpenHashSet<>();
         ModOptions sodiumModOptions = null;
         var modConfigs = new ObjectArrayList<ModOptions>();
@@ -116,10 +116,11 @@ public class ConfigManager {
 
         modConfigs.sort(Comparator.comparing(ModOptions::name));
 
-        if (sodiumModOptions == null) {
+        if (sodiumModOptions != null) {
+            modConfigs.add(0, sodiumModOptions);
+        } else if (requireSodiumOptions) {
             throw new RuntimeException("Sodium mod config not found");
         }
-        modConfigs.add(0, sodiumModOptions);
 
         try {
             CONFIG = new Config(modConfigs);

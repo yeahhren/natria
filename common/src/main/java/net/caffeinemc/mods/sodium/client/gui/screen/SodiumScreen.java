@@ -13,6 +13,7 @@ import net.caffeinemc.mods.sodium.client.gui.input.InputConstants;
 import net.caffeinemc.mods.sodium.client.gui.input.InputType;
 import net.caffeinemc.mods.sodium.client.gui.input.KeyEvent;
 import net.caffeinemc.mods.sodium.client.gui.input.MouseButtonEvent;
+import net.caffeinemc.mods.sodium.client.gui.input.WheelInput;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.render.TextRenderer;
@@ -220,7 +221,7 @@ public abstract class SodiumScreen extends Screen implements ContainerEventHandl
         double mouseX = Mouse.getEventX() * (double) this.width / this.minecraft.width;
         double mouseY = this.height - Mouse.getEventY() * (double) this.height / this.minecraft.height - 1.0;
         int button = Mouse.getEventButton();
-        int wheel = Mouse.getEventDWheel();
+        double wheel = WheelInput.eventDelta();
         int modifiers = InputConstants.currentModifiers();
 
         if (button != -1) {
@@ -241,9 +242,8 @@ public abstract class SodiumScreen extends Screen implements ContainerEventHandl
 
                 this.mouseReleased(new MouseButtonEvent(mouseX, mouseY, button, modifiers));
             }
-        } else if (wheel != 0) {
-            double amount = Math.abs(wheel) >= 120 ? wheel / 120.0 : Math.signum(wheel);
-            this.mouseScrolled(mouseX, mouseY, 0.0, amount);
+        } else if (wheel != 0.0) {
+            this.mouseScrolled(mouseX, mouseY, 0.0, wheel);
         } else {
             if (this.activeButton != -1) {
                 this.mouseDragged(new MouseButtonEvent(mouseX, mouseY, this.activeButton, modifiers), mouseX - this.lastMouseX, mouseY - this.lastMouseY);

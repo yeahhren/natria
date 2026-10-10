@@ -246,6 +246,17 @@ public class GuiGraphicsExtractor {
         GL11C.glScissor(x1 * this.scale, (this.guiHeight - y1 - height) * this.scale, width * this.scale, height * this.scale);
     }
 
+    public void pushTranslation(float x, float y) {
+        this.flush();
+        GlStateManager.pushMatrix();
+        GlStateManager.translatef(x, y, 0.0F);
+    }
+
+    public void popTranslation() {
+        this.flush();
+        GlStateManager.popMatrix();
+    }
+
     public void nextStratum() {
         this.flush();
     }

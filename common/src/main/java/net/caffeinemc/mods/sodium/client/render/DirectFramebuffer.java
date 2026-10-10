@@ -28,8 +28,7 @@ public class DirectFramebuffer {
     public static void beginFrame(Minecraft minecraft, boolean outlines) {
         var options = SodiumClientMod.options();
 
-        active = options.performance.directFramebufferRendering
-                && GLX.useFbo()
+        active = GLX.useFbo()
                 && !screenshotPending
                 && !options.quality.improvedTransparency
                 && !minecraft.gameRenderer.hasShader()

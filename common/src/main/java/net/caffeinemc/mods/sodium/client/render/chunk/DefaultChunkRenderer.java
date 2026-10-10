@@ -7,7 +7,6 @@ import net.caffeinemc.mods.sodium.client.gpu.api.commands.RenderPass;
 import net.caffeinemc.mods.sodium.client.gpu.RenderSystem;
 import net.caffeinemc.mods.sodium.client.gpu.api.textures.FilterMode;
 import net.caffeinemc.mods.sodium.client.gpu.api.textures.GpuSampler;
-import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.caffeinemc.mods.sodium.client.gpu.device.batch.MultiDrawBatch;
 import net.caffeinemc.mods.sodium.client.gpu.device.context.DrawContext;
 import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFacing;
@@ -66,7 +65,6 @@ public class DefaultChunkRenderer extends ShaderChunkRenderer {
         for (int i = 0; i < DefaultTerrainRenderPasses.ALL.length; i++) {
             var pass = DefaultTerrainRenderPasses.ALL[i];
 
-            final boolean useBlockFaceCulling = SodiumClientMod.options().performance.useBlockFaceCulling;
             final boolean useIndexedTessellation = pass.isTranslucent() && indexedRenderingEnabled;
 
 
@@ -91,7 +89,7 @@ public class DefaultChunkRenderer extends ShaderChunkRenderer {
 
                 var batch = region.getCachedBatch(pass);
                 if (!batch.isFilled) {
-                    fillCommandBuffer(batch, region, storage, renderList, cameraTransform, pass, useBlockFaceCulling, useIndexedTessellation);
+                    fillCommandBuffer(batch, region, storage, renderList, cameraTransform, pass, useIndexedTessellation);
                 }
 
                 if (batch.isEmpty()) {
@@ -209,7 +207,6 @@ public class DefaultChunkRenderer extends ShaderChunkRenderer {
                                           ChunkRenderList renderList,
                                           CameraTransform camera,
                                           TerrainRenderPass pass,
-                                          boolean useBlockFaceCulling,
                                           boolean useIndexedTessellation) {
         batch.isFilled = true;
 
@@ -241,13 +238,7 @@ public class DefaultChunkRenderer extends ShaderChunkRenderer {
             int chunkZ = originZ + LocalSectionIndex.unpackZ(sectionIndex);
 
             // The bit field of "visible" geometry sets which should be rendered
-            int slices;
-
-            if (useBlockFaceCulling) {
-                slices = getVisibleFaces(camera.intX, camera.intY, camera.intZ, chunkX, chunkY, chunkZ);
-            } else {
-                slices = ModelQuadFacing.ALL;
-            }
+            int slices = getVisibleFaces(camera.intX, camera.intY, camera.intZ, chunkX, chunkY, chunkZ);
 
             // Mask off any geometry sets which are empty (contain no geometry)
             slices &= SectionRenderDataUnsafe.getSliceMask(pMeshData);

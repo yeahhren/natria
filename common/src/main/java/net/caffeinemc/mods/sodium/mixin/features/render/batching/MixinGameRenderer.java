@@ -3,7 +3,6 @@ package net.caffeinemc.mods.sodium.mixin.features.render.batching;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.caffeinemc.mods.sodium.client.render.immediate.capture.GlStateRecord;
 import net.caffeinemc.mods.sodium.client.render.immediate.capture.CaptureMatrices;
 import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
@@ -34,7 +33,7 @@ public class MixinGameRenderer {
             @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screen/Screen;render(IIF)V")
     })
     private void beginGuiRegion(float tickDelta, long startTime, CallbackInfo ci) {
-        if (!this.sodium$guiRegion && SodiumClientMod.options().performance.batchGuiRendering) {
+        if (!this.sodium$guiRegion) {
             this.sodium$guiRegion = Capturer.beginRegion();
 
             if (this.sodium$guiRegion) {
@@ -105,9 +104,7 @@ public class MixinGameRenderer {
 
     @WrapOperation(method = "renderItemInHand", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/ItemInHandRenderer;renderInFirstPerson(F)V"))
     private void renderHandBatched(ItemInHandRenderer renderer, float tickDelta, Operation<Void> original) {
-        var options = SodiumClientMod.options().performance;
-
-        if (!options.batchEntityRendering || !Capturer.beginRegion(true)) {
+        if (!Capturer.beginRegion(true)) {
             original.call(renderer, tickDelta);
             return;
         }
@@ -115,7 +112,7 @@ public class MixinGameRenderer {
         try {
             Minecraft minecraft = Minecraft.getInstance();
 
-            if (!options.retainedHud || minecraft.player == null) {
+            if (minecraft.player == null) {
                 original.call(renderer, tickDelta);
                 return;
             }

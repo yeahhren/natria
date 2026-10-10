@@ -29,6 +29,14 @@ val configurationMetalModResources: Configuration = configurations.create("metal
     isCanBeResolved = true
 }
 
+val configurationRsoModJava: Configuration = configurations.create("rsoJava") {
+    isCanBeResolved = true
+}
+
+val configurationRsoModResources: Configuration = configurations.create("rsoResources") {
+    isCanBeResolved = true
+}
+
 val configurationApiModSources: Configuration = configurations.create("apiSources") {
     isCanBeResolved = true
 }
@@ -47,6 +55,7 @@ dependencies {
     configurationCommonModJava(project(path = ":common", configuration = "commonBootJava"))
     if (BuildConfig.SUPPORT_FRAPI) configurationFrapiModJava(project(path = ":frapi", configuration = "frapiMainJava"))
     configurationMetalModJava(project(path = ":metal", configuration = "metalMainJava"))
+    configurationRsoModJava(project(path = ":rso", configuration = "rsoMainJava"))
 
     configurationApiModSources(project(path = ":common", configuration = "commonApiSources"))
 
@@ -55,6 +64,7 @@ dependencies {
     configurationCommonModResources(project(path = ":common", configuration = "commonBootResources"))
     if (BuildConfig.SUPPORT_FRAPI) configurationFrapiModResources(project(path = ":frapi", configuration = "frapiMainResources"))
     configurationMetalModResources(project(path = ":metal", configuration = "metalMainResources"))
+    configurationRsoModResources(project(path = ":rso", configuration = "rsoMainResources"))
 }
 
 sourceSets.apply {
@@ -62,8 +72,10 @@ sourceSets.apply {
         compileClasspath += configurationCommonModJava
         compileClasspath += configurationApiModJava
         compileClasspath += configurationMetalModJava
+        compileClasspath += configurationRsoModJava
         runtimeClasspath += configurationCommonModJava
         runtimeClasspath += configurationMetalModJava
+        runtimeClasspath += configurationRsoModJava
         runtimeClasspath += configurationApiModJava
         if (BuildConfig.SUPPORT_FRAPI) {
             compileClasspath += configurationFrapiModJava
@@ -132,6 +144,7 @@ tasks {
         from(configurationCommonModJava)
         from(configurationApiModJava)
         from(configurationMetalModJava)
+        from(configurationRsoModJava)
         if (BuildConfig.SUPPORT_FRAPI) {
             from(configurationFrapiModJava)
         }
@@ -158,6 +171,7 @@ tasks {
     processResources {
         from(configurationCommonModResources)
         from(configurationMetalModResources)
+        from(configurationRsoModResources)
         if (BuildConfig.SUPPORT_FRAPI) {
             from(configurationFrapiModResources)
         }

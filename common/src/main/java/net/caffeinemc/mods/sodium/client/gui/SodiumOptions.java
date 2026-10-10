@@ -51,23 +51,11 @@ public class SodiumOptions {
         public int chunkBuilderThreads = 0;
         public DeferMode chunkBuildDeferMode = DeferMode.ALWAYS;
 
-        public boolean animateOnlyVisibleTextures = true;
-        public boolean useEntityCulling = true;
-        public boolean entityOcclusionCulling = true;
-        public boolean useFogOcclusion = true;
-        public boolean useBlockFaceCulling = true;
-        public boolean useNoErrorGLContext = true;
-        public boolean batchGuiRendering = true;
-        public boolean retainedHud = true;
-        public boolean batchEntityRendering = true;
-        public boolean directFramebufferRendering = true;
-
         public QuadSplittingMode quadSplittingMode = QuadSplittingMode.SAFE;
     }
 
     public static class AdvancedSettings {
         public boolean enableMemoryTracing = false;
-        public boolean useMetalPresentation = false;
         public boolean fpsOverlay = false;
     }
 

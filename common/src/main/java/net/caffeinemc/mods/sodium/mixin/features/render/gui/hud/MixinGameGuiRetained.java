@@ -2,7 +2,6 @@ package net.caffeinemc.mods.sodium.mixin.features.render.gui.hud;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.caffeinemc.mods.sodium.client.render.immediate.capture.GlStateRecord;
 import net.caffeinemc.mods.sodium.client.render.immediate.capture.Capturer;
 import net.caffeinemc.mods.sodium.client.render.immediate.capture.retainment.RetainedSet;
@@ -80,8 +79,7 @@ public class MixinGameGuiRetained {
 
     @Unique
     private boolean sodium$enabled() {
-        return SodiumClientMod.options().performance.retainedHud && SodiumClientMod.options().performance.batchGuiRendering
-                && Capturer.isRegionActive();
+        return Capturer.isRegionActive();
     }
 
     @Unique

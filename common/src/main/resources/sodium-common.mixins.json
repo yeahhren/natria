@@ -97,6 +97,7 @@
     "features.world.biome.MixinFoliageColors",
     "features.world.biome.MixinGrassColors",
     "features.world.data.MixinSyncedData",
+    "features.world.light.MixinEntity",
     "features.world.light.MixinGameRenderer",
     "features.world.light.MixinWorld",
     "workarounds.context_creation.MixinGlSurface"

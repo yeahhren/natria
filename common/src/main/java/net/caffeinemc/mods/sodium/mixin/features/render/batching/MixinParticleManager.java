@@ -1,6 +1,5 @@
 package net.caffeinemc.mods.sodium.mixin.features.render.batching;
 
-import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.caffeinemc.mods.sodium.client.render.immediate.capture.Capturer;
 import net.minecraft.client.ParticleManager;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,9 +15,7 @@ public class MixinParticleManager {
 
     @Inject(method = { "render", "renderLit" }, at = @At("HEAD"))
     private void beginParticleRegion(CallbackInfo ci) {
-        if (SodiumClientMod.options().performance.batchEntityRendering) {
-            this.sodium$region = Capturer.beginRegion();
-        }
+        this.sodium$region = Capturer.beginRegion();
     }
 
     @Inject(method = "render", at = @At("HEAD"))
